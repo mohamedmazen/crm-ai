@@ -2,12 +2,14 @@
 
 namespace App\Modules\Shared\Models;
 
+use App\Modules\Leads\Models\Lead;
 use App\Services\StorageManager;
 use App\Support\Concerns\MasksDemoData;
 use App\Support\Tenancy\WorkspacePivot;
 use Database\Factories\ContactFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -36,6 +38,7 @@ use Illuminate\Support\Str;
  * @property int|null $lead_id
  * @property-read string $full_name
  * @property-read string|null $avatar_url
+ * @property-read Lead|null $lead
  */
 class Contact extends Model
 {
@@ -104,6 +107,11 @@ class Contact extends Model
         return $this->belongsToMany(ContactTag::class, 'contact_tag_pivot', 'contact_id', 'tag_id')
             ->using(WorkspacePivot::class)
             ->withPivot('workspace_id');
+    }
+
+    public function lead(): BelongsTo
+    {
+        return $this->belongsTo(Lead::class, 'lead_id');
     }
 
     public function segments(): BelongsToMany

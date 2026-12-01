@@ -4,12 +4,15 @@ namespace App\Modules\Shared\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Ecommerce\Services\ContactCapacity;
+use App\Modules\Leads\Services\ContactLeadConversionService;
 use App\Modules\Shared\Models\Contact;
 use App\Modules\Shared\Models\ContactTag;
 use App\Modules\Shared\Models\Segment;
 use App\Modules\Shared\Services\ContactService;
+use App\Services\ClientAccess;
 use App\Services\StorageManager;
 use App\Support\Demo;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -26,21 +29,16 @@ class ContactController extends Controller
     public function __construct(
         private ContactService $contactService,
         private StorageManager $storageManager,
+        private ContactLeadConversionService $leadConversion,
+        private ClientAccess $access,
     ) {}
 
     public function index(Request $request): Response
     {
         $workspaceId = $request->user()->current_workspace_id ?? $request->user()->workspace_id;
 
-        $contacts = Contact::where('workspace_id', $workspaceId)
+        $contacts = $this->contactsQuery($request, $workspaceId)
             ->with('tags')
-            ->when($request->search, fn ($q) => $q->where(function ($q) use ($request) {
-                $q->where('first_name', 'like', '%'.$request->search.'%')
-                    ->orWhere('last_name', 'like', '%'.$request->search.'%')
-                    ->orWhere('phone_e164', 'like', '%'.$request->search.'%')
-                    ->orWhere('email', 'like', '%'.$request->search.'%');
-            }))
-            ->when($request->tag, fn ($q) => $q->whereHas('tags', fn ($q) => $q->where('name', $request->tag)))
             ->latest()
             ->paginate(50)
             ->withQueryString();
@@ -53,7 +51,53 @@ class ContactController extends Controller
             'tags' => $tags,
             'segments' => $segments,
             'filters' => $request->only('search', 'tag'),
+            ...$this->leadConversionOptions($request),
         ]);
+    }
+
+    /**
+     * Contacts in the current workspace matching the list filters.
+     */
+    private function contactsQuery(Request $request, int $workspaceId): Builder
+    {
+        return Contact::where('workspace_id', $workspaceId)
+            ->when($request->search, fn ($q) => $q->where(function ($q) use ($request) {
+                $q->where('first_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('last_name', 'like', '%'.$request->search.'%')
+                    ->orWhere('phone_e164', 'like', '%'.$request->search.'%')
+                    ->orWhere('email', 'like', '%'.$request->search.'%');
+            }))
+            ->when($request->tag, fn ($q) => $q->whereHas('tags', fn ($q) => $q->where('name', $request->tag)));
+    }
+
+    /**
+     * Pipelines and stages for the contact-to-lead dialog.
+     *
+     * Converting a contact creates a lead, so the role needs `leads.write` on
+     * top of the automatic `contacts.write` the route already enforces. Roles
+     * without it never pay for the queries — and never get a default pipeline
+     * seeded just by opening contacts.
+     *
+     * @return array{pipelines: array, leadStages: array}
+     */
+    private function leadConversionOptions(Request $request): array
+    {
+        if (! $this->access->userCan($request->user(), 'leads.write')) {
+            return ['pipelines' => [], 'leadStages' => []];
+        }
+
+        $workspaceId = (int) ($request->user()->current_workspace_id ?? $request->user()->workspace_id);
+        $options = $this->leadConversion->optionsFor($workspaceId);
+
+        return ['pipelines' => $options['pipelines'], 'leadStages' => $options['stages']];
+    }
+
+    /**
+     * Creating a lead is a leads write, not just a contacts write.
+     */
+    private function authoriseLeadConversion(Request $request): void
+    {
+        abort_unless($this->access->userCan($request->user(), 'leads.write'), 403);
     }
 
     public function bulkImport(Request $request): Response
@@ -82,13 +126,19 @@ class ContactController extends Controller
         $this->authoriseContact($request, $contact);
 
         $workspaceId = $request->user()->current_workspace_id ?? $request->user()->workspace_id;
-        $contact->load(['tags', 'segments', 'conversations' => fn ($q) => $q->with(['messages' => fn ($q) => $q->latest('sent_at')->limit(5)])->latest('last_message_at')->limit(10)]);
+        $contact->load([
+            'lead:id,name,pipeline_id,stage_id',
+            'tags',
+            'segments',
+            'conversations' => fn ($q) => $q->with(['messages' => fn ($q) => $q->latest('sent_at')->limit(5)])->latest('last_message_at')->limit(10),
+        ]);
 
         $staticSegments = Segment::where('workspace_id', $workspaceId)->where('type', 'static')->orderBy('name')->get(['id', 'name']);
 
         return Inertia::render('Contacts/Show', [
             'contact' => $contact,
             'staticSegments' => $staticSegments,
+            ...$this->leadConversionOptions($request),
         ]);
     }
 
@@ -497,6 +547,156 @@ class ContactController extends Controller
             'Content-Type' => 'text/csv',
             'Content-Disposition' => 'attachment; filename="contacts-'.now()->format('Y-m-d').'.csv"',
         ]);
+    }
+
+    /**
+     * Convert a single contact into a lead, optionally in a chosen pipeline.
+     */
+    public function convertToLead(Request $request, Contact $contact): RedirectResponse
+    {
+        $this->authoriseContact($request, $contact);
+        $this->authoriseLeadConversion($request);
+
+        $workspaceId = (int) ($request->user()->current_workspace_id ?? $request->user()->workspace_id);
+        $validated = $request->validate($this->leadConversionRules($workspaceId));
+
+        $result = $this->leadConversion->convert(
+            $workspaceId,
+            $contact,
+            $validated['pipeline_id'] ?? null,
+            $validated['stage_id'] ?? null,
+            distribution: $validated['distribution'] ?? ContactLeadConversionService::DISTRIBUTION_ROUTING,
+        );
+
+        $message = $result['created']
+            ? __('Lead created from contact.')
+            : __('This contact is already linked to a lead.');
+
+        if ($result['created'] && ! $result['assigned'] && ($validated['distribution'] ?? ContactLeadConversionService::DISTRIBUTION_ROUTING) !== ContactLeadConversionService::DISTRIBUTION_NONE) {
+            $message .= ' '.__('No lead was assigned: turn on Lead Routing for the pipeline or make sure active team members exist.');
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * Convert every selected contact (or every filtered contact) into leads.
+     */
+    public function bulkConvertToLead(Request $request): RedirectResponse
+    {
+        $this->authoriseLeadConversion($request);
+
+        $workspaceId = (int) ($request->user()->current_workspace_id ?? $request->user()->workspace_id);
+
+        $validated = $request->validate([
+            ...$this->leadConversionRules($workspaceId),
+            'uuids' => ['nullable', 'array', 'max:2000'],
+            'uuids.*' => ['string', 'uuid'],
+            'all' => ['nullable', 'boolean'],
+            'search' => ['nullable', 'string', 'max:128'],
+            'tag' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        $all = (bool) ($validated['all'] ?? false);
+
+        if (! $all && empty($validated['uuids'])) {
+            throw ValidationException::withMessages([
+                'uuids' => __('Select at least one contact to convert.'),
+            ]);
+        }
+
+        // "All filtered" honours the list filters; an explicit selection is
+        // converted as chosen even when it no longer matches the search box.
+        $query = $all
+            ? $this->contactsQuery($request, $workspaceId)
+            : Contact::where('workspace_id', $workspaceId)->whereIn('uuid', $validated['uuids']);
+
+        $total = (clone $query)->count();
+
+        if ($total === 0) {
+            return back()->with('error', __('No contacts matched the conversion.'));
+        }
+
+        if ($total > 2000) {
+            return back()->with('error', __('Convert at most 2,000 contacts at a time. Narrow the filters and try again.'));
+        }
+
+        $created = 0;
+        $linked = 0;
+        $assigned = 0;
+        $pipelineId = $validated['pipeline_id'] ?? null;
+        $stageId = $validated['stage_id'] ?? null;
+        $distribution = $validated['distribution'] ?? ContactLeadConversionService::DISTRIBUTION_ROUTING;
+
+        $query->select(['id', 'uuid'])->chunkById(100, function (Collection $contacts) use ($workspaceId, $pipelineId, $stageId, $distribution, &$created, &$linked, &$assigned): void {
+            foreach ($contacts as $contact) {
+                $result = $this->leadConversion->convert(
+                    $workspaceId,
+                    $contact,
+                    $pipelineId,
+                    $stageId,
+                    notify: false,
+                    distribution: $distribution,
+                );
+
+                if ($result['created']) {
+                    $created++;
+                } else {
+                    $linked++;
+                }
+
+                if ($result['assigned']) {
+                    $assigned++;
+                }
+            }
+        });
+
+        $message = __(':created lead(s) created from :total contact(s).', [
+            'created' => $created,
+            'total' => $total,
+        ]);
+
+        if ($linked > 0) {
+            $message .= ' '.__(':linked were already linked.', ['linked' => $linked]);
+        }
+
+        $message .= ' '.__(':assigned of :total have an owner.', [
+            'assigned' => $assigned,
+            'total' => $total,
+        ]);
+
+        if ($assigned === 0 && $distribution !== ContactLeadConversionService::DISTRIBUTION_NONE) {
+            $message .= ' '.__('No lead was assigned: turn on Lead Routing for the pipeline or make sure active team members exist.');
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function leadConversionRules(int $workspaceId): array
+    {
+        return [
+            'pipeline_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('lead_pipelines', 'id')->where(fn ($q) => $q->where('workspace_id', $workspaceId)),
+            ],
+            'stage_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('lead_pipeline_stages', 'id')->where(fn ($q) => $q->where('workspace_id', $workspaceId)),
+            ],
+            'distribution' => [
+                'nullable',
+                Rule::in([
+                    ContactLeadConversionService::DISTRIBUTION_ROUTING,
+                    ContactLeadConversionService::DISTRIBUTION_ROUND_ROBIN,
+                    ContactLeadConversionService::DISTRIBUTION_NONE,
+                ]),
+            ],
+        ];
     }
 
     private function authoriseContact(Request $request, Contact $contact): void

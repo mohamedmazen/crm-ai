@@ -6,6 +6,8 @@ use App\Modules\Ecommerce\Models\EcommerceCart;
 use App\Modules\Ecommerce\Models\EcommerceOrder;
 use App\Modules\Leads\Models\Lead;
 use App\Modules\Leads\Models\LeadActivity;
+use App\Modules\Leads\Models\LeadPipeline;
+use App\Modules\Leads\Models\LeadPipelineStage;
 use App\Modules\Leads\Services\PipelineManager;
 use App\Modules\Sales\Models\LeadSource;
 use App\Modules\Shared\Models\Contact;
@@ -105,9 +107,17 @@ class LeadAutoCaptureService
      * the identity, so the lead is seeded from it rather than from a phone
      * number. If the contact is already linked, or a lead already matches its
      * phone/email, that lead is linked instead of creating a duplicate.
+     *
+     * A caller may target a specific pipeline and stage (the contacts page
+     * lets users choose); otherwise the workspace defaults are used.
      */
-    public function captureFromContact(int $workspaceId, Contact $contact, ?int $conversationId = null): Lead
-    {
+    public function captureFromContact(
+        int $workspaceId,
+        Contact $contact,
+        ?int $conversationId = null,
+        ?int $pipelineId = null,
+        ?int $stageId = null,
+    ): Lead {
         $existing = $this->existingLeadFor($workspaceId, $contact);
 
         if ($existing) {
@@ -129,18 +139,28 @@ class LeadAutoCaptureService
         );
         $source->update(['last_lead_at' => now()]);
 
-        $pipeline = $this->pipelineManager->defaultPipelineFor($workspaceId);
-        $stage = $this->pipelineManager->firstStage($workspaceId, $pipeline->id);
+        $pipeline = $pipelineId
+            ? LeadPipeline::where('workspace_id', $workspaceId)->find($pipelineId)
+            : null;
+        $pipeline ??= $this->pipelineManager->defaultPipelineFor($workspaceId);
+
+        $stage = $stageId
+            ? LeadPipelineStage::where('workspace_id', $workspaceId)
+                ->where('pipeline_id', $pipeline->id)
+                ->find($stageId)
+            : null;
+        $stage ??= $this->pipelineManager->firstStage($workspaceId, $pipeline->id);
 
         $lead = Lead::create([
             'workspace_id' => $workspaceId,
             'pipeline_id' => $pipeline->id,
-            'stage_id' => $stage->id,
+            'stage_id' => $stage?->id,
             'lead_source_id' => $source->id,
             'source' => 'manual',
             'name' => $this->displayNameFor($contact),
             'email' => $contact->email,
             'phone' => $contact->phone_e164,
+            'country' => $contact->country,
             'status' => 'new',
         ]);
 
@@ -152,9 +172,11 @@ class LeadAutoCaptureService
             'workspace_id' => $workspaceId,
             'lead_id' => $lead->id,
             'type' => 'note',
-            'body' => 'Converted from an inbox conversation.',
+            'body' => $conversationId
+                ? 'Converted from an inbox conversation.'
+                : 'Converted from a contact.',
             'meta' => [
-                'source' => 'inbox',
+                'source' => $conversationId ? 'inbox' : 'contacts',
                 'conversation_id' => $conversationId,
             ],
             'occurred_at' => now(),

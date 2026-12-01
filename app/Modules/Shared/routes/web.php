@@ -16,6 +16,10 @@ Route::middleware(['web', 'client-app'])->prefix('app')->name('client.')->group(
     Route::delete('/contacts', [ContactController::class, 'bulkDestroy'])->name('contacts.bulk-destroy');
     Route::post('/contacts/bulk-tags', [ContactController::class, 'bulkTags'])->name('contacts.bulk-tags');
     Route::post('/contacts/bulk-segments', [ContactController::class, 'bulkSegments'])->name('contacts.bulk-segments');
+    Route::post('/contacts/convert-to-lead', [ContactController::class, 'bulkConvertToLead'])
+        ->name('contacts.bulk-convert-to-lead');
+    Route::post('/contacts/{contact}/convert-to-lead', [ContactController::class, 'convertToLead'])
+        ->name('contacts.convert-to-lead');
     Route::get('/contacts/export', [ContactController::class, 'export'])->name('contacts.export');
     Route::get('/contacts/{contact}', [ContactController::class, 'show'])->name('contacts.show');
     Route::put('/contacts/{contact}', [ContactController::class, 'update'])->name('contacts.update');

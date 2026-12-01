@@ -4,6 +4,7 @@ import EmptyState from '@/Components/EmptyState';
 import PageHeader from '@/Components/PageHeader';
 import DataTable from '@/Components/DataTable';
 import ImportCsvModal from './ImportCsvModal';
+import ConvertToLeadModal from './ConvertToLeadModal';
 import { useState } from 'react';
 import { UserPlus, Upload, Search, Tag, Trash2, Eye, Users, Table2, Download, X, Layers, Plus, Minus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -178,14 +179,15 @@ function BulkManageModal({ mode, count, tags, segments, processing, onClose, onA
     );
 }
 
-export default function ContactsIndex({ contacts, filters, tags = [], segments = [] }) {
+export default function ContactsIndex({ contacts, filters, tags = [], segments = [], pipelines = [], leadStages = [] }) {
     const { t } = useTranslation();
     const { props } = usePage();
     const flash = props.flash ?? {};
+    const canConvert = (props.auth?.permissions ?? []).includes('leads.write');
     const [search, setSearch] = useState(filters.search ?? '');
     const [showAddModal, setShowAddModal] = useState(false);
     const [showImportModal, setShowImportModal] = useState(false);
-    const [bulkModal, setBulkModal] = useState(null); // null | 'tags' | 'segments'
+    const [bulkModal, setBulkModal] = useState(null); // null | 'tags' | 'segments' | 'leads'
     const [bulkProcessing, setBulkProcessing] = useState(false);
     const [selected, setSelected] = useState(new Set());
     const loading = useInertiaLoading();
@@ -240,6 +242,20 @@ export default function ContactsIndex({ contacts, filters, tags = [], segments =
         });
     };
 
+    const handleBulkConvert = (payload) => {
+        setBulkProcessing(true);
+        router.post(route('client.contacts.bulk-convert-to-lead'), {
+            uuids: [...selected],
+            search: filters.search,
+            tag: filters.tag,
+            ...payload,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => { setBulkModal(null); clearSelection(); },
+            onFinish: () => setBulkProcessing(false),
+        });
+    };
+
     const handlePhoneChange = (value) => {
         setData(prev => ({
             ...prev,
@@ -275,10 +291,15 @@ export default function ContactsIndex({ contacts, filters, tags = [], segments =
             render: (c) => (
                 <div className="flex items-center gap-2.5">
                     <ContactAvatar contact={c} size={8} />
-                    <span>
+                    <span className="flex items-center gap-1.5">
                         {c.first_name || c.last_name
                             ? `${c.first_name ?? ''} ${c.last_name ?? ''}`.trim()
                             : <span className="text-neutral-500 dark:text-neutral-400">—</span>}
+                        {c.lead_id && (
+                            <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-2xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                {t('contacts_page.convert_linked_badge')}
+                            </span>
+                        )}
                     </span>
                 </div>
             ),
@@ -358,6 +379,11 @@ export default function ContactsIndex({ contacts, filters, tags = [], segments =
         <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm font-medium text-brand-700 dark:text-brand-300">{t('contacts_page.n_selected', { count: selected.size })}</span>
             <div className="ms-auto flex gap-2">
+                {canConvert && (
+                    <button type="button" onClick={() => setBulkModal('leads')} className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 transition">
+                        <UserPlus className="h-3.5 w-3.5" /> {t('contacts_page.convert_btn')}
+                    </button>
+                )}
                 <button type="button" onClick={() => setBulkModal('tags')} className="flex items-center gap-1.5 rounded-lg border border-brand-300 dark:border-brand-600 px-3 py-1.5 text-xs font-medium text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/40 transition">
                     <Tag className="h-3.5 w-3.5" /> {t('contacts_page.bulk_tags_btn')}
                 </button>
@@ -400,6 +426,11 @@ export default function ContactsIndex({ contacts, filters, tags = [], segments =
                             <Link href={route('client.segments.index')} className="flex items-center gap-1.5 rounded-lg border border-neutral-300 dark:border-neutral-600 px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition">
                                 <Tag className="h-4 w-4" /> {t('contacts_page.segments')}
                             </Link>
+                            {canConvert && (
+                                <button type="button" onClick={() => setBulkModal('leads')} className="flex items-center gap-1.5 rounded-lg border border-brand-300 dark:border-brand-600 px-3 py-2 text-sm font-medium text-brand-700 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition">
+                                    <UserPlus className="h-4 w-4" /> {t('contacts_page.convert_btn')}
+                                </button>
+                            )}
                             <button type="button" onClick={() => setShowAddModal(true)} className="flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700 transition">
                                 <UserPlus className="h-4 w-4" /> {t('contacts_page.add_contact')}
                             </button>
@@ -408,6 +439,7 @@ export default function ContactsIndex({ contacts, filters, tags = [], segments =
                 />
 
                 {flash.success && <div className="rounded-lg bg-green-50 dark:bg-green-900/30 text-green-800 dark:text-green-200 px-4 py-2 text-sm">{flash.success}</div>}
+                {flash.error && <div className="rounded-lg bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-200 px-4 py-2 text-sm">{flash.error}</div>}
 
                 <DataTable
                     columns={columns}
@@ -437,7 +469,7 @@ export default function ContactsIndex({ contacts, filters, tags = [], segments =
             <ImportCsvModal open={showImportModal} onClose={() => setShowImportModal(false)} tags={tags} segments={segments} />
 
             {/* Bulk tag/segment modal */}
-            {bulkModal && (
+            {(bulkModal === 'tags' || bulkModal === 'segments') && (
                 <BulkManageModal
                     key={bulkModal}
                     mode={bulkModal}
@@ -449,6 +481,20 @@ export default function ContactsIndex({ contacts, filters, tags = [], segments =
                     onApply={applyBulk}
                 />
             )}
+
+            {/* Bulk convert to leads */}
+            <ConvertToLeadModal
+                open={bulkModal === 'leads'}
+                selectedCount={selected.size}
+                total={contacts.total ?? 0}
+                pipelines={pipelines}
+                stages={leadStages}
+                allowAll={(contacts.total ?? 0) > 0}
+                defaultAll={selected.size === 0}
+                processing={bulkProcessing}
+                onClose={() => setBulkModal(null)}
+                onApply={handleBulkConvert}
+            />
 
             {/* Add Contact Modal */}
             {showAddModal && (

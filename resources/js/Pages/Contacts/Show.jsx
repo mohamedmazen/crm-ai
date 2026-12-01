@@ -1,8 +1,9 @@
-import { Head, useForm, router } from '@inertiajs/react';
+import { Head, useForm, router, usePage } from '@inertiajs/react';
 import ClientLayout from '@/Layouts/ClientLayout';
-import { ArrowLeft, MessageSquare, Phone, Mail, Globe, Camera, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Phone, Mail, Globe, Camera, Trash2, Upload, UserPlus, UserCheck } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import ConvertToLeadModal from './ConvertToLeadModal';
 
 function OptInBadge({ label, active }) {
     return (
@@ -123,8 +124,13 @@ function AvatarUploader({ contact }) {
     );
 }
 
-export default function ContactShow({ contact, staticSegments = [] }) {
+export default function ContactShow({ contact, staticSegments = [], pipelines = [], leadStages = [] }) {
     const { t } = useTranslation();
+    const { props } = usePage();
+    const flash = props.flash ?? {};
+    const canConvert = (props.auth?.permissions ?? []).includes('leads.write');
+    const [showConvert, setShowConvert] = useState(false);
+    const [converting, setConverting] = useState(false);
     const { data, setData, put, processing } = useForm({
         first_name: contact.first_name ?? '',
         last_name: contact.last_name ?? '',
@@ -142,10 +148,21 @@ export default function ContactShow({ contact, staticSegments = [] }) {
         put(route('client.contacts.update', contact.uuid), { preserveScroll: true });
     };
 
+    const convertToLead = (payload) => {
+        setConverting(true);
+        router.post(route('client.contacts.convert-to-lead', contact.uuid), payload, {
+            preserveScroll: true,
+            onSuccess: () => setShowConvert(false),
+            onFinish: () => setConverting(false),
+        });
+    };
+
     return (
         <ClientLayout title={t('contacts_page.contact_alt')}>
             <Head title={`${contact.first_name ?? ''} ${contact.last_name ?? ''} · ${t('contacts_page.contact_alt')}`} />
             <div className="max-w-3xl space-y-6">
+                {flash.success && <div className="rounded-lg bg-green-50 dark:bg-green-900/30 text-green-800 dark:text-green-200 px-4 py-2 text-sm">{flash.success}</div>}
+                {flash.error && <div className="rounded-lg bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-200 px-4 py-2 text-sm">{flash.error}</div>}
                 <div className="flex items-center gap-3">
                     <a href={route('client.contacts.index')} className="text-neutral-500 dark:text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition">
                         <ArrowLeft className="h-5 w-5" />
@@ -153,6 +170,23 @@ export default function ContactShow({ contact, staticSegments = [] }) {
                     <h2 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100">
                         {contact.first_name || contact.last_name ? `${contact.first_name ?? ''} ${contact.last_name ?? ''}`.trim() : t('contacts_page.unknown_contact')}
                     </h2>
+
+                    {contact.lead_id ? (
+                        <a
+                            href={route('client.leads.pipeline.index')}
+                            className="ms-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700 transition hover:bg-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
+                        >
+                            <UserCheck className="h-3.5 w-3.5" /> {t('contacts_page.convert_linked_badge')}
+                        </a>
+                    ) : canConvert && (
+                        <button
+                            type="button"
+                            onClick={() => setShowConvert(true)}
+                            className="ms-auto flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-brand-700"
+                        >
+                            <UserPlus className="h-4 w-4" /> {t('contacts_page.convert_create')}
+                        </button>
+                    )}
                 </div>
 
                 {/* Avatar + Contact info */}
@@ -241,6 +275,16 @@ export default function ContactShow({ contact, staticSegments = [] }) {
                     </div>
                 )}
             </div>
+
+            <ConvertToLeadModal
+                open={showConvert}
+                selectedCount={1}
+                pipelines={pipelines}
+                stages={leadStages}
+                processing={converting}
+                onClose={() => setShowConvert(false)}
+                onApply={convertToLead}
+            />
         </ClientLayout>
     );
 }

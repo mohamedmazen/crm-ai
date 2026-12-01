@@ -46,7 +46,7 @@ class LeadAssignmentService
     /**
      * Assign a lead manually to a user (or unassign when null).
      */
-    public function assign(Lead $lead, ?User $user, ?User $actor = null): Lead
+    public function assign(Lead $lead, ?User $user, ?User $actor = null, bool $notify = true): Lead
     {
         if ($lead->assigned_user_id === $user?->id) {
             return $lead;
@@ -66,7 +66,7 @@ class LeadAssignmentService
         $lead->refresh();
 
         // Tell the new assignee, unless they assigned the lead to themselves.
-        if ($user !== null && $user->id !== $actor?->id) {
+        if ($notify && $user !== null && $user->id !== $actor?->id) {
             LeadAssigned::dispatch($lead, $user, $actor);
         }
 
@@ -76,7 +76,7 @@ class LeadAssignmentService
     /**
      * Automatically assign a lead according to the pipeline's assignment mode.
      */
-    public function autoAssign(Lead $lead): ?User
+    public function autoAssign(Lead $lead, bool $notify = true): ?User
     {
         $pipeline = $lead->pipeline;
 
@@ -104,8 +104,36 @@ class LeadAssignmentService
 
         if ($targetUser) {
             $config->update(['last_assigned_user_id' => $targetUser->id]);
-            $this->assign($lead, $targetUser);
+            $this->assign($lead, $targetUser, null, $notify);
         }
+
+        return $targetUser;
+    }
+
+    /**
+     * Distribute a lead evenly across the team, ignoring the pipeline's saved
+     * routing mode. Bulk contact conversion uses this when a team explicitly
+     * asks for an even split while the pipeline itself is still on manual
+     * routing, so the rotation continues where the last assignment left off
+     * without rewriting the pipeline setting.
+     */
+    public function roundRobinAssign(Lead $lead, bool $notify = true): ?User
+    {
+        $eligibleUsers = $this->eligibleUsersFor((int) $lead->workspace_id);
+
+        if ($eligibleUsers->isEmpty()) {
+            return null;
+        }
+
+        $lastAssignedUserId = Lead::where('workspace_id', $lead->workspace_id)
+            ->whereNotNull('assigned_user_id')
+            ->orderByDesc('assigned_at')
+            ->orderByDesc('id')
+            ->value('assigned_user_id');
+
+        $targetUser = $this->selectRoundRobinUser($eligibleUsers, $lastAssignedUserId ? (int) $lastAssignedUserId : null);
+
+        $this->assign($lead, $targetUser, null, $notify);
 
         return $targetUser;
     }
