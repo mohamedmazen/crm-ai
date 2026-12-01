@@ -3410,6 +3410,7 @@
         "notif_mention": "@ تمت الإشارة إليك",
         "notif_conversation_assigned": "تم تعيين محادثة",
         "notif_lead_assigned": "تم تعيين عميل محتمل",
+        "notif_leads_assigned": "تم إسناد عملاء محتملين إليك",
         "notif_campaign_completed": "اكتملت الحملة",
         "notif_automation_failed": "فشلت الأتمتة",
         "notif_billing_failed": "فشل الدفع",

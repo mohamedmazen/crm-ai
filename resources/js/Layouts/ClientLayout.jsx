@@ -119,12 +119,13 @@ export default function ClientLayout({ header, children, title }) {
         window.Echo.private(`App.Models.User.${auth.user.id}`)
             .notification((notification) => {
                 setUnreadCount(prev => prev + 1);
-                const msg = notification.snippet ?? notification.name ?? notification.automation ?? notification.error ?? t('ui.notif_new');
+                const msg = notification.snippet ?? notification.message ?? notification.name ?? notification.automation ?? notification.error ?? t('ui.notif_new');
                 const title = {
                     new_message:          t('ui.notif_new_message'),
                     mention:              t('ui.notif_mention'),
                     conversation_assigned:t('ui.notif_conversation_assigned'),
                     lead_assigned:        t('ui.notif_lead_assigned'),
+                    leads_assigned:       t('ui.notif_leads_assigned'),
                     campaign_completed:   t('ui.notif_campaign_completed'),
                     automation_failed:    t('ui.notif_automation_failed'),
                     billing_failed:       t('ui.notif_billing_failed'),

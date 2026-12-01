@@ -11,7 +11,9 @@ use App\Modules\Leads\Models\LeadAssignmentConfig;
 use App\Modules\Leads\Services\ContactLeadConversionService;
 use App\Modules\Leads\Services\PipelineManager;
 use App\Modules\Shared\Models\Contact;
+use App\Notifications\BulkLeadsAssignedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -344,6 +346,38 @@ class ContactLeadConversionTest extends TestCase
         $this->assertSame(
             2,
             Lead::where('workspace_id', $this->workspaceId())->whereNull('assigned_user_id')->count(),
+        );
+    }
+
+    #[Test]
+    public function bulk_distribution_sends_one_summary_notification_per_rep(): void
+    {
+        Notification::fake();
+
+        $pipeline = app(PipelineManager::class)->defaultPipelineFor($this->workspaceId());
+
+        $member = User::factory()->create([
+            'client_id' => $this->ctx['client']->id,
+            'workspace_id' => $this->workspaceId(),
+            'status' => User::STATUS_ACTIVE,
+            'name' => 'Sales Rep',
+        ]);
+
+        $contacts = [$this->contact(), $this->contact(), $this->contact(), $this->contact()];
+
+        $this->actingAs($this->ctx['user'])->post(route('client.contacts.bulk-convert-to-lead'), [
+            'uuids' => array_map(fn (Contact $contact) => $contact->uuid, $contacts),
+            'distribution' => ContactLeadConversionService::DISTRIBUTION_ROUND_ROBIN,
+        ]);
+
+        // The actor should not be told about their own bulk action.
+        Notification::assertNotSentTo($this->ctx['user'], BulkLeadsAssignedNotification::class);
+
+        Notification::assertSentToTimes($member, BulkLeadsAssignedNotification::class, 1);
+        Notification::assertSentTo(
+            $member,
+            BulkLeadsAssignedNotification::class,
+            fn (BulkLeadsAssignedNotification $notification) => $notification->count === 2,
         );
     }
 

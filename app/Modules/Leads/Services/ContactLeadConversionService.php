@@ -35,7 +35,7 @@ class ContactLeadConversionService
     /**
      * Convert one contact and optionally distribute the new lead.
      *
-     * @return array{lead: Lead, created: bool, assigned: bool}
+     * @return array{lead: Lead, created: bool, assigned: bool, assignee_id: int|null}
      */
     public function convert(
         int $workspaceId,
@@ -68,6 +68,9 @@ class ContactLeadConversionService
             'lead' => $lead,
             'created' => $created,
             'assigned' => $lead->assigned_user_id !== null,
+            // Only owners added by this call, so a bulk summary never re-notifies
+            // a rep about leads they already had.
+            'assignee_id' => $created ? $lead->assigned_user_id : null,
         ];
     }
 

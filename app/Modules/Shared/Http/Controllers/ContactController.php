@@ -3,12 +3,14 @@
 namespace App\Modules\Shared\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Ecommerce\Services\ContactCapacity;
 use App\Modules\Leads\Services\ContactLeadConversionService;
 use App\Modules\Shared\Models\Contact;
 use App\Modules\Shared\Models\ContactTag;
 use App\Modules\Shared\Models\Segment;
 use App\Modules\Shared\Services\ContactService;
+use App\Notifications\BulkLeadsAssignedNotification;
 use App\Services\ClientAccess;
 use App\Services\StorageManager;
 use App\Support\Demo;
@@ -98,6 +100,25 @@ class ContactController extends Controller
     private function authoriseLeadConversion(Request $request): void
     {
         abort_unless($this->access->userCan($request->user(), 'leads.write'), 403);
+    }
+
+    /**
+     * Send one summary notification per newly assigned rep.
+     *
+     * The per-lead notification stays suppressed during bulk conversion so a
+     * 1,000-contact run cannot flood the team's inbox.
+     *
+     * @param  array<int, int>  $assignees  userId => number of new leads
+     */
+    private function notifyBulkAssignees(array $assignees, User $actor): void
+    {
+        foreach ($assignees as $userId => $count) {
+            if ((int) $userId === (int) $actor->id) {
+                continue;
+            }
+
+            User::find($userId)?->notify(new BulkLeadsAssignedNotification($count, $actor));
+        }
     }
 
     public function bulkImport(Request $request): Response
@@ -624,11 +645,13 @@ class ContactController extends Controller
         $created = 0;
         $linked = 0;
         $assigned = 0;
+        /** @var array<int, int> $assignees userId => number of new leads */
+        $assignees = [];
         $pipelineId = $validated['pipeline_id'] ?? null;
         $stageId = $validated['stage_id'] ?? null;
         $distribution = $validated['distribution'] ?? ContactLeadConversionService::DISTRIBUTION_ROUTING;
 
-        $query->select(['id', 'uuid'])->chunkById(100, function (Collection $contacts) use ($workspaceId, $pipelineId, $stageId, $distribution, &$created, &$linked, &$assigned): void {
+        $query->select(['id', 'uuid'])->chunkById(100, function (Collection $contacts) use ($workspaceId, $pipelineId, $stageId, $distribution, &$created, &$linked, &$assigned, &$assignees): void {
             foreach ($contacts as $contact) {
                 $result = $this->leadConversion->convert(
                     $workspaceId,
@@ -648,8 +671,14 @@ class ContactController extends Controller
                 if ($result['assigned']) {
                     $assigned++;
                 }
+
+                if ($result['assignee_id']) {
+                    $assignees[$result['assignee_id']] = ($assignees[$result['assignee_id']] ?? 0) + 1;
+                }
             }
         });
+
+        $this->notifyBulkAssignees($assignees, $request->user());
 
         $message = __(':created lead(s) created from :total contact(s).', [
             'created' => $created,

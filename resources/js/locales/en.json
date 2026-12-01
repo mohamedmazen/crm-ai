@@ -3490,6 +3490,7 @@
         "notif_mention": "@ You were mentioned",
         "notif_conversation_assigned": "Conversation assigned",
         "notif_lead_assigned": "Lead assigned",
+        "notif_leads_assigned": "Leads assigned to you",
         "notif_campaign_completed": "Campaign completed",
         "notif_automation_failed": "Automation failed",
         "notif_billing_failed": "Payment failed",
