@@ -33,7 +33,7 @@ export default function EmptyState({ icon, title, description, action, secondary
                             <Link
                                 href={action.href}
                                 method={action.method}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-soft transition-colors shadow-soft"
+                                className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-on-brand text-sm font-medium rounded-soft transition-colors shadow-soft"
                             >
                                 {action.label}
                             </Link>
@@ -41,7 +41,7 @@ export default function EmptyState({ icon, title, description, action, secondary
                             <button
                                 type="button"
                                 onClick={action.onClick}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-soft transition-colors shadow-soft"
+                                className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-on-brand text-sm font-medium rounded-soft transition-colors shadow-soft"
                             >
                                 {action.label}
                             </button>

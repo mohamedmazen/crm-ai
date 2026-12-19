@@ -45,7 +45,7 @@ function LeftPane({ variant }) {
     const { appName } = useBranding();
 
     return (
-        <div className="relative hidden lg:flex lg:w-[45%] flex-col justify-between overflow-hidden p-10 text-white bg-secondary-800">
+        <div className="relative hidden lg:flex lg:w-[45%] flex-col justify-between overflow-hidden p-10 text-white brand-hero-glow">
             {/* Brand radial glow */}
             <div
                 aria-hidden

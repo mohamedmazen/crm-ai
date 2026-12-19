@@ -147,12 +147,7 @@ function HeroSection({ landing, canLogin, canRegister, auth }) {
     if (s('hero_enabled') !== '1') return null;
 
     return (
-        <section
-            className="relative overflow-hidden"
-            style={{
-                background: 'radial-gradient(ellipse 70% 65% at 62% 45%, rgb(var(--brand-400) / 0.22) 0%, rgb(var(--brand-400) / 0.08) 40%, transparent 70%), rgb(var(--brand-950))',
-            }}
-        >
+        <section className="relative overflow-hidden brand-hero-glow">
             {/* Background grid */}
             <div
                 className="pointer-events-none absolute inset-0"
@@ -186,8 +181,7 @@ function HeroSection({ landing, canLogin, canRegister, auth }) {
                     {auth?.user ? (
                         <Link
                             href={route('client.dashboard')}
-                            className="inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90"
-                            style={{ background: 'rgb(var(--brand-600))' }}
+                            className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                         >
                             {t('welcome.goToDashboard')}
                         </Link>
@@ -196,8 +190,7 @@ function HeroSection({ landing, canLogin, canRegister, auth }) {
                             {canRegister && s('hero_cta_primary') && (
                                 <Link
                                     href={route('register')}
-                                    className="inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90"
-                                    style={{ background: 'rgb(var(--brand-600))' }}
+                                    className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                                 >
                                     {s('hero_cta_primary')}
                                 </Link>
@@ -205,7 +198,7 @@ function HeroSection({ landing, canLogin, canRegister, auth }) {
                             {s('hero_cta_secondary') && (
                                 <Link
                                     href={route('pricing')}
-                                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 backdrop-blur-sm px-7 py-3.5 text-base font-semibold text-white hover:bg-white/15 transition-all duration-200"
+                                    className="brand-btn-dark inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                                 >
                                     {s('hero_cta_secondary')}
                                 </Link>
@@ -421,8 +414,7 @@ function HowItWorksSection({ landing, canRegister }) {
                         {steps.map((step, idx) => (
                             <div key={idx} className="relative text-center">
                                 <div
-                                    className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full font-bold text-xl shadow-lg ring-4 ring-white dark:ring-neutral-950 text-white"
-                                    style={{ background: 'rgb(var(--brand-600))', boxShadow: '0 8px 24px rgb(var(--brand-400) / 0.3)' }}
+                                    className="brand-btn-gold mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full font-bold text-xl ring-4 ring-white dark:ring-espresso-canvas"
                                 >
                                     {idx + 1}
                                 </div>
@@ -437,11 +429,10 @@ function HowItWorksSection({ landing, canRegister }) {
                     <div className="mt-14 text-center">
                         <Link
                             href={route('register')}
-                            className="inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90"
-                            style={{ background: 'rgb(var(--brand-600))' }}
+                            className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                         >
                             {t('welcome.get_started_free')}
-                            <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+                            <svg className="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
                         </Link>
                     </div>
                 )}
@@ -494,13 +485,13 @@ function PricingSection({ plans }) {
                                 key={plan.id}
                                 className={`relative rounded-2xl border p-7 flex flex-col ${
                                     plan.is_featured
-                                        ? 'border-brand-500/50 bg-brand-950 text-white shadow-2xl shadow-brand-500/10 lg:scale-105'
-                                        : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                                        ? 'brand-dark-card text-white shadow-2xl shadow-brand-500/15 lg:scale-105'
+                                        : 'border-neutral-200 dark:border-[#F9A61A]/20 bg-white dark:bg-espresso-card-top'
                                 }`}
                             >
                                 {plan.is_featured && (
                                     <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                                        <span className="rounded-full text-xs font-bold px-3 py-1 shadow" style={{ background: 'rgb(var(--brand-600))', color: '#ffffff' }}>{t('welcome.most_popular')}</span>
+                                        <span className="brand-btn-gold rounded-full text-xs font-bold px-3.5 py-1">{t('welcome.most_popular')}</span>
                                     </div>
                                 )}
 
@@ -540,12 +531,11 @@ function PricingSection({ plans }) {
 
                                 <Link
                                     href={route('register')}
-                                    className={`block text-center rounded-xl py-3 text-sm font-bold transition-all duration-200 ${
+                                    className={`block text-center rounded-full py-3 text-sm font-bold transition-all duration-200 ${
                                         plan.is_featured
-                                            ? 'text-white hover:opacity-90'
-                                            : 'border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-500'
+                                            ? 'brand-btn-gold'
+                                            : 'border border-neutral-200 dark:border-[#F9A61A]/30 text-neutral-700 dark:text-[#FAF9F9] hover:border-brand-500/60 hover:text-brand-600 dark:hover:text-brand-400'
                                     }`}
-                                    style={plan.is_featured ? { background: 'rgb(var(--brand-600))' } : {}}
                                 >
                                     {plan.is_featured ? t('welcome.get_started_plan') : t('welcome.upgrade')}
                                 </Link>
@@ -659,7 +649,7 @@ function TestimonialsSection({ landing }) {
                                 {t.avatar ? (
                                     <img src={t.avatar} alt={t.name} className="h-9 w-9 rounded-full object-cover" />
                                 ) : (
-                                    <div className="h-9 w-9 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0" style={{ background: 'rgb(var(--brand-600))' }}>
+                                    <div className="h-9 w-9 rounded-full bg-brand-600 text-on-brand flex items-center justify-center text-sm font-bold flex-shrink-0">
                                         {t.name.charAt(0)}
                                     </div>
                                 )}
@@ -744,10 +734,9 @@ function CtaSection({ landing, canRegister }) {
         <section className="py-14 sm:py-20">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div
-                    className="relative overflow-hidden rounded-3xl px-6 py-12 sm:px-8 sm:py-16 text-center"
+                    className="brand-hero-glow relative overflow-hidden rounded-3xl px-6 py-12 sm:px-8 sm:py-16 text-center"
                     style={{
-                        background: 'radial-gradient(ellipse 60% 80% at 50% 50%, rgb(var(--brand-400) / 0.15) 0%, transparent 70%), rgb(var(--brand-950))',
-                        border: '1px solid rgb(var(--brand-400) / 0.2)',
+                        border: '1px solid rgba(249, 166, 26, 0.28)',
                     }}
                 >
                     {/* Grid overlay */}
@@ -773,17 +762,16 @@ function CtaSection({ landing, canRegister }) {
                         {canRegister && s('cta_primary') && (
                             <Link
                                 href={route('register')}
-                                className="inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90"
-                                style={{ background: 'rgb(var(--brand-600))' }}
+                                className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                             >
                                 {s('cta_primary')}
-                                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+                                <svg className="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
                             </Link>
                         )}
                         {s('cta_secondary') && (
                             <Link
                                 href={route('contact')}
-                                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/8 text-white px-7 py-3.5 text-base font-semibold hover:bg-white/15 backdrop-blur-sm transition-all duration-200"
+                                className="brand-btn-dark inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                             >
                                 {s('cta_secondary')}
                             </Link>
@@ -809,7 +797,7 @@ function MetricsSection({ landing }) {
     if (!metrics.length) return null;
 
     return (
-        <section className="relative -mt-px border-b border-white/10" style={{ background: 'rgb(var(--brand-950))' }}>
+        <section className="relative -mt-px border-b border-[#F9A61A]/20" style={{ background: 'var(--brand-bg-primary)' }}>
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
                     {metrics.map((m, idx) => (

@@ -64,10 +64,7 @@ export default function Contact({ landing = {} }) {
             />
 
             {/* Hero */}
-            <section
-                className="relative overflow-hidden"
-                style={{ background: 'radial-gradient(ellipse 70% 65% at 50% 0%, rgb(var(--brand-400) / 0.18) 0%, transparent 60%), rgb(var(--brand-950))' }}
-            >
+            <section className="brand-hero-glow relative overflow-hidden">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20 text-center">
                     <div className="flex justify-center mb-6">
                         <Badge text={t('contact_page.badge', { defaultValue: 'Get in touch' })} />
@@ -186,8 +183,7 @@ export default function Contact({ landing = {} }) {
                                     <button
                                         type="submit"
                                         disabled={processing}
-                                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl px-7 py-3 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90 disabled:opacity-50 sm:w-auto"
-                                        style={{ background: 'rgb(var(--brand-600))' }}
+                                        className="brand-btn-gold inline-flex w-full items-center justify-center gap-2 rounded-full px-7 py-3 text-base font-bold disabled:opacity-50 sm:w-auto"
                                     >
                                         <Send className="h-4 w-4" />
                                         {processing ? t('contact_page.sending', { defaultValue: 'Sending…' }) : t('contact_page.send_message')}

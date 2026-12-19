@@ -41,10 +41,7 @@ export default function About({ canRegister, landing = {} }) {
             />
 
             {/* Hero */}
-            <section
-                className="relative overflow-hidden"
-                style={{ background: 'radial-gradient(ellipse 70% 65% at 50% 0%, rgb(var(--brand-400) / 0.18) 0%, transparent 60%), rgb(var(--brand-950))' }}
-            >
+            <section className="brand-hero-glow relative overflow-hidden">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20 text-center">
                     <div className="flex justify-center mb-6"><Badge text={s('about_badge')} /></div>
                     <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white max-w-3xl mx-auto leading-tight">
@@ -116,22 +113,22 @@ export default function About({ canRegister, landing = {} }) {
             <section className="py-20">
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div
-                        className="relative overflow-hidden rounded-3xl px-8 py-16 text-center"
-                        style={{ background: 'radial-gradient(ellipse 60% 80% at 50% 50%, rgb(var(--brand-400) / 0.15) 0%, transparent 70%), rgb(var(--brand-950))', border: '1px solid rgb(var(--brand-400) / 0.2)' }}
+                        className="brand-hero-glow relative overflow-hidden rounded-3xl px-8 py-16 text-center"
+                        style={{ border: '1px solid rgba(249, 166, 26, 0.28)' }}
                     >
                         <h2 className="relative text-3xl sm:text-4xl font-bold text-white tracking-tight max-w-2xl mx-auto">
                             {s('about_cta_title')}
                         </h2>
                         {s('about_cta_subtitle') && (
-                            <p className="relative mt-4 text-lg text-neutral-400 max-w-xl mx-auto">{s('about_cta_subtitle')}</p>
+                            <p className="relative mt-4 text-lg text-[#D1D5DB] max-w-xl mx-auto">{s('about_cta_subtitle')}</p>
                         )}
                         <div className="relative mt-10 flex flex-wrap items-center justify-center gap-4">
                             {canRegister && (
-                                <Link href={route('register')} className="inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90" style={{ background: 'rgb(var(--brand-600))' }}>
+                                <Link href={route('register')} className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold">
                                     {t('welcome.get_started_free', { defaultValue: 'Get Started Free' })}
                                 </Link>
                             )}
-                            <Link href="/contact" className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/8 text-white px-7 py-3.5 text-base font-semibold hover:bg-white/15 backdrop-blur-sm transition-all duration-200">
+                            <Link href="/contact" className="brand-btn-dark inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold">
                                 {t('nav.contact', { defaultValue: 'Contact' })}
                             </Link>
                         </div>

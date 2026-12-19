@@ -4,7 +4,7 @@
  */
 const variantClasses = {
     primary:
-        'bg-brand-600 text-white border-transparent shadow-soft hover:bg-brand-700 hover:shadow-soft-md active:shadow-inner dark:bg-brand-600 dark:hover:bg-brand-700 dark:text-white',
+        'bg-brand-600 text-on-brand border-transparent shadow-soft hover:bg-brand-700 hover:shadow-soft-md active:shadow-inner dark:bg-brand-600 dark:hover:bg-brand-700 dark:text-on-brand',
     secondary:
         'bg-neutral-100 text-neutral-800 border-neutral-200 hover:bg-neutral-200 active:bg-neutral-300 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700 dark:hover:bg-neutral-700 dark:active:bg-neutral-600',
     ghost:

@@ -97,10 +97,51 @@
     --surface: 255 251 244;
     --surface-subtle: 254 243 224;
 
-    /* Ink for solid brand surfaces. Golden Yellow is light, so buttons carry
-       near-black text. Recomputed server-side whenever the admin saves a new
-       primary colour. */
-    --on-brand: 0 0 0;
+    /* Ink for solid brand surfaces. Golden Yellow (#F9A61A) is light, so buttons
+       carry deep warm espresso ink (#130900). Recomputed server-side whenever the
+       admin saves a custom primary colour. */
+    --on-brand: 19 9 0;
+
+    /* ─── 360 Marketing Agency Brand Identity Tokens ───────────────────────────
+       Canonical reference: brand-identity-360.html */
+    --brand-gold-primary: #F9A61A;
+    --brand-gold-secondary: #C29B50;
+    --brand-gold-bronze: #B07436;
+    --brand-gold-highlight: #FFC857;
+    --brand-gold-shimmer: #FFE072;
+    --brand-gold-champagne: #FFF4CC;
+    --brand-gold-mid-dark: #A56D1A;
+    --brand-gold-deep-bronze: #7B4D12;
+    --brand-gold-umber: #392109;
+
+    /* Dark Luxury Surfaces & Neutrals */
+    --brand-bg-primary: #130900;
+    --brand-bg-card-top: #1B0D01;
+    --brand-bg-card-bottom: #110800;
+    --brand-bg-surface: #180D03;
+    --dark-canvas: 19 9 0;
+    --dark-card-top: 27 13 1;
+    --dark-card-bottom: 17 8 0;
+    --dark-surface: 24 13 3;
+    --brand-text-white: #FFFFFF;
+    --brand-text-offwhite: #FAF9F9;
+    --brand-text-muted: #D1D5DB;
+    --brand-text-silver: #BEC1C3;
+    --brand-slate-dark: #263238;
+
+    /* Brand Gradients */
+    --brand-grad-radial-hero: radial-gradient(circle at 92% 95%, #C29B50 0%, #A56D1A 12%, #7B4D12 26%, #392109 45%, #130900 72%);
+    --brand-grad-cta-gold: linear-gradient(135deg, #F9A61A, #C29B50);
+    --brand-grad-shimmer: linear-gradient(135deg, #F9A61A 0%, #FFE072 45%, #F9A61A 70%, #FFC83B 100%);
+    --brand-grad-dark-card: linear-gradient(180deg, #1B0D01 0%, #110800 100%);
+    --brand-grad-metallic-text: linear-gradient(105deg, #FFFFFF 0%, #F9A61A 30%, #FFF4CC 50%, #F9A61A 70%, #FFFFFF 100%);
+    --brand-grad-ambient-glow: radial-gradient(ellipse at center, rgba(249, 166, 26, 0.24) 0%, rgba(249, 166, 26, 0.06) 45%, transparent 70%);
+    --brand-grad-accent-bar: linear-gradient(90deg, #F9A61A 0%, #FFC857 50%, #F9A61A 100%);
+    --brand-grad-divider: linear-gradient(90deg, #F9A61A, transparent);
+
+    /* Brand Typography */
+    --brand-font-en: 'BDO Grotesk', sans-serif;
+    --brand-font-ar: 'IBM Plex Sans Arabic', sans-serif;
 }
 
 /* Smooth theme transition */
@@ -111,14 +152,21 @@ html.dark {
     color-scheme: dark;
 }
 
-/* BDO Grotesk is Latin-only, and the admin font picker targets the English
-   interface, so Arabic always keeps the system Arabic stack. lang="ar" is set on
-   <html> by both the Blade layout and applyLocaleToDocument(). The .font-sans
-   override is needed because Tailwind's utility sets font-family directly on
-   elements (e.g. <body>), which would otherwise win over inheritance. */
+/* BDO Grotesk is Latin-only, so Arabic uses the official 360 Arabic typeface
+   (IBM Plex Sans Arabic, loaded via bunny.net in app.blade.php) with zeroed
+   letter-spacing so Arabic ligatures stay crisp. lang="ar" is set on <html> by
+   both the Blade layout and applyLocaleToDocument(). */
 html[lang="ar"],
 html[lang="ar"] .font-sans {
-    font-family: 'Segoe UI', Tahoma, 'Noto Sans Arabic', Arial, sans-serif;
+    font-family: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, 'Noto Sans Arabic', Arial, sans-serif;
+    letter-spacing: 0;
+}
+html[lang="ar"] h1,
+html[lang="ar"] h2,
+html[lang="ar"] h3,
+html[lang="ar"] h4,
+html[lang="ar"] [class*="tracking-"] {
+    letter-spacing: 0 !important;
 }
 
 /* When the Bangla locale is active, render the whole UI in Anek Bangla.
@@ -133,45 +181,98 @@ html[lang="bn"] .font-sans {
     font-family: 'Anek Bangla', var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 body {
-    @apply bg-surface dark:bg-neutral-900 text-gray-900 dark:text-neutral-100;
+    @apply bg-surface dark:bg-espresso-canvas text-gray-900 dark:text-[#FAF9F9];
 }
 
 @layer components {
     .card {
-        @apply bg-white dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 rounded-xl shadow-sm dark:shadow-none;
+        @apply bg-white dark:bg-espresso-card-top border border-gray-200 dark:border-[#F9A61A]/20 rounded-xl shadow-sm dark:shadow-none;
+    }
+    .dark .card {
+        background-image: var(--brand-grad-dark-card);
     }
     .sidebar {
-        @apply bg-surface dark:bg-neutral-950;
+        @apply bg-surface dark:bg-espresso-canvas;
     }
     .topbar {
-        @apply bg-surface/80 dark:bg-neutral-900/80 backdrop-blur;
+        @apply bg-surface/80 dark:bg-espresso-canvas/85 backdrop-blur;
+    }
+
+    /* 360 Brand Identity Signature Components */
+    .brand-hero-glow {
+        background: var(--brand-grad-radial-hero);
+    }
+    [dir="rtl"] .brand-hero-glow {
+        background: radial-gradient(circle at 8% 92%, #C29B50 0%, #A56D1A 14%, #7B4D12 28%, #392109 48%, #130900 76%);
+    }
+    .brand-dark-card {
+        background: var(--brand-grad-dark-card);
+        border: 1px solid rgba(249, 166, 26, 0.28);
+    }
+    .brand-btn-gold {
+        background: var(--brand-grad-cta-gold);
+        color: rgb(var(--on-brand));
+        box-shadow: 0 8px 24px rgba(249, 166, 26, 0.28);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .brand-btn-gold:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 30px rgba(249, 166, 26, 0.42);
+    }
+    .brand-btn-dark {
+        background: var(--brand-bg-primary);
+        color: var(--brand-gold-primary);
+        border: 1px solid rgba(249, 166, 26, 0.55);
+        transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+    .brand-btn-dark:hover {
+        background: rgba(249, 166, 26, 0.14);
+        transform: translateY(-2px);
+    }
+    .brand-metallic-text {
+        background: var(--brand-grad-metallic-text);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+    .brand-accent-bar {
+        background: var(--brand-grad-accent-bar);
+    }
+    .brand-divider {
+        background: var(--brand-grad-divider);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .brand-btn-gold:hover,
+        .brand-btn-dark:hover {
+            transform: none;
+        }
     }
 
     /* Sidebar / panels: Windows often shows a light classic scrollbar in dark UI */
     .dark .scrollbar-themed-dark {
         scrollbar-width: thin;
-        scrollbar-color: theme('colors.neutral.600') theme('colors.neutral.950');
+        scrollbar-color: #7B4D12 #110800;
     }
     .dark .scrollbar-themed-dark::-webkit-scrollbar {
         width: 8px;
         height: 8px;
     }
     .dark .scrollbar-themed-dark::-webkit-scrollbar-track {
-        background: theme('colors.neutral.950');
+        background: #110800;
     }
     .dark .scrollbar-themed-dark::-webkit-scrollbar-thumb {
-        background: theme('colors.neutral.600');
+        background: #7B4D12;
         border-radius: 4px;
     }
     .dark .scrollbar-themed-dark::-webkit-scrollbar-thumb:hover {
-        background: theme('colors.neutral.500');
+        background: #B07436;
     }
 
     /* Dark mode: ensure all form controls have visible text and background */
     .dark input:not([type="checkbox"]):not([type="radio"]),
     .dark select,
     .dark textarea {
-        @apply bg-neutral-800 border-neutral-600 text-neutral-100 placeholder-neutral-500;
+        @apply bg-espresso-surface border-[#F9A61A]/25 text-[#FAF9F9] placeholder-[#BEC1C3]/60;
     }
     .dark input:focus,
     .dark select:focus,

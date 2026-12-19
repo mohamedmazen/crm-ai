@@ -98,6 +98,10 @@
              (i.e. html[lang="bn"]); keeping the link unconditional means a client-side
              locale switch picks it up without a full page reload. --}}
         <link href="https://fonts.bunny.net/css?family=anek-bangla:400,500,600,700&display=swap" rel="stylesheet" />
+        {{-- IBM Plex Sans Arabic — official 360 Marketing Agency Arabic typeface (weights 100–700).
+             Lazy-loaded by unicode-range so Arabic text renders cleanly immediately and
+             client-side locale switching picks it up without a full page reload. --}}
+        <link href="https://fonts.bunny.net/css?family=ibm-plex-sans-arabic:100,200,300,400,500,600,700&display=swap" rel="stylesheet" />
 
         @if(config('services.onesignal.app_id'))
         <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" nonce="{{ $cspNonce }}" defer></script>
@@ -242,10 +246,14 @@
              properties on :root at equal specificity, so whichever comes last wins.
              Emitted above the stylesheet, it silently loses and nothing retints. --}}
         @if($brandPrimary || $brandSecondary || $fontOverridesCssDefault)
+        @php
+            $isCustomPrimary = $brandPrimary && strcasecmp($brandPrimary, '#F9A61A') !== 0;
+        @endphp
         <style>
             :root {
                 @if($fontOverridesCssDefault) --font-sans: '{{ $fontFamily }}'; @endif
                 @if($brandPrimary) --on-brand: {{ \App\Support\BrandPalette::onBrandChannels($brandPrimary) }}; {!! \App\Support\BrandPalette::cssVars('brand', $brandPrimary) !!} {!! \App\Support\BrandPalette::surfaceVars($brandPrimary) !!} @endif
+                @if($isCustomPrimary) --brand-gold-primary: {{ $brandPrimary }}; --brand-grad-cta-gold: linear-gradient(135deg, rgb(var(--brand-600)), rgb(var(--brand-500))); --brand-grad-radial-hero: radial-gradient(circle at 92% 95%, rgb(var(--brand-400) / 0.35) 0%, rgb(var(--brand-700) / 0.25) 26%, rgb(var(--brand-950)) 72%); @endif
                 @if($brandSecondary) {!! \App\Support\BrandPalette::cssVars('secondary', $brandSecondary) !!} @endif
             }
         </style>

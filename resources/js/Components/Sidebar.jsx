@@ -46,11 +46,11 @@ function LegacyItem({ item, onClose }) {
             onClick={onClose}
             className={[
                 'group flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150',
-                active ? 'bg-brand-600 text-white' : 'text-white/80 hover:bg-white/10 hover:text-white',
+                active ? 'bg-brand-600 text-on-brand' : 'text-white/80 hover:bg-white/10 hover:text-white',
             ].join(' ')}
         >
             {item.icon && (
-                <span className={active ? 'text-white' : 'text-white/65 group-hover:text-white'}>{item.icon}</span>
+                <span className={active ? 'text-on-brand' : 'text-white/65 group-hover:text-white'}>{item.icon}</span>
             )}
             <span className="truncate">{item.label}</span>
             {item.locked && <Lock className="ml-auto h-3 w-3 shrink-0 text-white/50" aria-label={t('ui.feature_locked_title')} />}
@@ -466,7 +466,7 @@ export default function Sidebar({
     const width = collapsed && enableCollapse ? 'w-64 lg:w-16' : 'w-64';
 
     const content = (
-        <aside className={`flex h-full ${width} flex-col bg-secondary-900 dark:bg-neutral-900`}>
+        <aside className={`flex h-full ${width} flex-col bg-secondary-900 dark:bg-espresso-canvas dark:border-e dark:border-[#F9A61A]/15`}>
             <div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-white/8 px-4">
                 {collapsed && enableCollapse ? (
                     <span className="mx-auto flex items-center justify-center" title={appName}>

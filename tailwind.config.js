@@ -85,19 +85,37 @@ export default {
                     900: 'rgb(var(--brand-900) / <alpha-value>)',
                     950: 'rgb(var(--brand-950) / <alpha-value>)',
                 },
-                // Accent (amber #FFBF00 at 500, light-yellow #FFF78D at 200)
+                // Accent & Gold highlight stops aligned with 360 Brand Identity
                 accent: {
                     50: '#fffdeb',
-                    100: '#fffbc4',
-                    200: '#fff78d',
-                    300: '#ffe24a',
-                    400: '#ffcf1f',
-                    500: '#ffbf00',
-                    600: '#e29400',
-                    700: '#bb6c02',
-                    800: '#985308',
-                    900: '#7c450b',
-                    950: '#482400',
+                    100: '#fff9db',
+                    200: '#fff4cc',
+                    300: '#ffe072',
+                    400: '#ffc857',
+                    500: '#f9a61a',
+                    600: '#c29b50',
+                    700: '#a56d1a',
+                    800: '#7b4d12',
+                    900: '#392109',
+                    950: '#130900',
+                },
+                // Official 360 Brand Gold & Warm Espresso Dark Surfaces
+                gold: {
+                    primary: '#F9A61A',
+                    secondary: '#C29B50',
+                    bronze: '#B07436',
+                    highlight: '#FFC857',
+                    shimmer: '#FFE072',
+                    champagne: '#FFF4CC',
+                    'mid-dark': '#A56D1A',
+                    'deep-bronze': '#7B4D12',
+                    umber: '#392109',
+                },
+                espresso: {
+                    canvas: 'rgb(var(--dark-canvas) / <alpha-value>)',
+                    'card-top': 'rgb(var(--dark-card-top) / <alpha-value>)',
+                    'card-bottom': 'rgb(var(--dark-card-bottom) / <alpha-value>)',
+                    surface: 'rgb(var(--dark-surface) / <alpha-value>)',
                 },
                 // Danger / destructive (coral-red)
                 coral: {

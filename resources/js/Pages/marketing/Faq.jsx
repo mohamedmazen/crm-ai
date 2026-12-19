@@ -43,10 +43,7 @@ export default function Faq({ landing = {}, canRegister }) {
             </Head>
 
             {/* ── Page hero ── */}
-            <section
-                className="relative overflow-hidden py-20 text-center"
-                style={{ background: 'radial-gradient(ellipse 60% 60% at 50% 0%, rgb(var(--brand-400) / 0.18) 0%, transparent 70%), rgb(var(--brand-950))' }}
-            >
+            <section className="brand-hero-glow relative overflow-hidden py-20 text-center">
                 <div
                     className="pointer-events-none absolute inset-0"
                     style={{
@@ -72,10 +69,9 @@ export default function Faq({ landing = {}, canRegister }) {
                             onClick={() => setCat(c.key)}
                             className={`flex-shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
                                 cat === c.key
-                                    ? 'text-white font-bold'
-                                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 bg-neutral-100 dark:bg-neutral-800'
+                                    ? 'brand-btn-gold font-bold'
+                                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 bg-neutral-100 dark:bg-espresso-surface'
                             }`}
-                            style={cat === c.key ? { background: 'rgb(var(--brand-600))' } : {}}
                         >
                             {t(c.labelKey)}
                         </button>
@@ -126,8 +122,7 @@ export default function Faq({ landing = {}, canRegister }) {
                         <p className="text-sm text-neutral-600 dark:text-neutral-400 mb-5">{t('faq.still_have_questions_desc')}</p>
                         <Link
                             href="/contact"
-                            className="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold text-white transition-all hover:opacity-90"
-                            style={{ background: 'rgb(var(--brand-600))' }}
+                            className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold"
                         >
                             {t('faq.contact_support')}
                         </Link>
@@ -143,8 +138,7 @@ export default function Faq({ landing = {}, canRegister }) {
                         <p className="mt-2 text-neutral-500 dark:text-neutral-400 text-sm">{t('faq.ready_to_try_desc')}</p>
                         <Link
                             href={route('register')}
-                            className="mt-6 inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90"
-                            style={{ background: 'rgb(var(--brand-600))' }}
+                            className="brand-btn-gold mt-6 inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                         >
                             {t('welcome.get_started_free')}
                         </Link>

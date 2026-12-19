@@ -91,9 +91,9 @@ export default function LandingLayout({ children }) {
     };
 
     return (
-        <div className="min-h-screen bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 flex flex-col">
+        <div className="min-h-screen bg-white dark:bg-espresso-canvas text-neutral-900 dark:text-[#FAF9F9] flex flex-col">
             {/* ── Header ── */}
-            <header className="sticky top-0 z-50 border-b border-white/10" style={{ background: 'rgb(var(--brand-950))' }}>
+            <header className="sticky top-0 z-50 border-b border-[#F9A61A]/20" style={{ background: 'var(--brand-bg-primary)' }}>
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
                     {/* Logo */}
                     <Link href={route('home')} className="flex items-center group flex-shrink-0">
@@ -170,7 +170,7 @@ export default function LandingLayout({ children }) {
                                         href={route('logout')}
                                         method="post"
                                         as="button"
-                                        className="rounded-soft bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 shadow-sm transition-all duration-150"
+                                        className="brand-btn-gold rounded-full px-4 py-1.5 text-sm font-bold"
                                     >
                                         {t('nav.sign_out')}
                                     </Link>
@@ -195,14 +195,14 @@ export default function LandingLayout({ children }) {
                                     {getStartedIsExternal ? (
                                         <a
                                             href={getStartedHref}
-                                            className="rounded-soft bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 shadow-sm transition-all duration-150"
+                                            className="brand-btn-gold rounded-full px-5 py-1.5 text-sm font-bold"
                                         >
                                             {getStartedLabel}
                                         </a>
                                     ) : (
                                         <Link
                                             href={getStartedHref}
-                                            className="rounded-soft bg-brand-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 shadow-sm transition-all duration-150"
+                                            className="brand-btn-gold rounded-full px-5 py-1.5 text-sm font-bold"
                                         >
                                             {getStartedLabel}
                                         </Link>
@@ -225,7 +225,7 @@ export default function LandingLayout({ children }) {
 
                 {/* Mobile menu */}
                 {mobileOpen && (
-                    <div className="sm:hidden border-t border-white/10 bg-brand-950/95 backdrop-blur-md px-4 py-4 space-y-1">
+                    <div className="sm:hidden border-t border-[#F9A61A]/20 bg-espresso-canvas/95 backdrop-blur-md px-4 py-4 space-y-1">
                         {NAV_LINKS.map((link) => (
                             <Link
                                 key={link.href}
@@ -258,11 +258,11 @@ export default function LandingLayout({ children }) {
                                         </Link>
                                     )}
                                     {getStartedIsExternal ? (
-                                        <a href={getStartedHref} onClick={() => setMobileOpen(false)} className="block rounded-soft bg-brand-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 transition text-center">
+                                        <a href={getStartedHref} onClick={() => setMobileOpen(false)} className="brand-btn-gold block rounded-full px-4 py-2.5 text-sm font-bold text-center">
                                             {getStartedLabel}
                                         </a>
                                     ) : (
-                                        <Link href={getStartedHref} onClick={() => setMobileOpen(false)} className="block rounded-soft bg-brand-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 transition text-center">
+                                        <Link href={getStartedHref} onClick={() => setMobileOpen(false)} className="brand-btn-gold block rounded-full px-4 py-2.5 text-sm font-bold text-center">
                                             {getStartedLabel}
                                         </Link>
                                     )}
@@ -277,7 +277,7 @@ export default function LandingLayout({ children }) {
             <main className="flex-1">{children}</main>
 
             {/* ── Footer ── */}
-            <footer style={{ background: 'rgb(var(--brand-950))', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <footer style={{ background: 'var(--brand-grad-dark-card)', borderTop: '1px solid rgba(249, 166, 26, 0.22)' }}>
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 mb-12">
                         {/* Brand */}

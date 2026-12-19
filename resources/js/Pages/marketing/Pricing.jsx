@@ -60,10 +60,7 @@ export default function Pricing({ landing = {}, plans = [], canRegister, currenc
             </Head>
 
             {/* ── Page hero ── */}
-            <section
-                className="relative overflow-hidden py-20 text-center"
-                style={{ background: 'radial-gradient(ellipse 60% 60% at 50% 0%, rgb(var(--brand-400) / 0.18) 0%, transparent 70%), rgb(var(--brand-950))' }}
-            >
+            <section className="brand-hero-glow relative overflow-hidden py-20 text-center">
                 <div
                     className="pointer-events-none absolute inset-0"
                     style={{
@@ -97,7 +94,7 @@ export default function Pricing({ landing = {}, plans = [], canRegister, currenc
                             className={`rounded-lg px-5 py-2 text-sm font-semibold transition-all flex items-center gap-2 ${yearly ? 'bg-white text-neutral-900 shadow' : 'text-white/70 hover:text-white'}`}
                         >
                             {t('welcome.yearly')}
-                            <span className="rounded-full text-xs px-1.5 py-0.5 font-bold" style={{ background: 'rgb(var(--brand-600))', color: '#ffffff' }}>{t('pricing.save_15')}</span>
+                            <span className="rounded-full bg-brand-600 text-on-brand text-xs px-1.5 py-0.5 font-bold">{t('pricing.save_15')}</span>
                         </button>
                     </div>
 
@@ -133,14 +130,13 @@ export default function Pricing({ landing = {}, plans = [], canRegister, currenc
                                         key={plan.id}
                                         className={`relative rounded-2xl border p-7 flex flex-col ${
                                             plan.is_featured
-                                                ? 'border-brand-500/50 shadow-2xl shadow-brand-500/10 scale-105'
-                                                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900'
+                                                ? 'brand-dark-card text-white shadow-2xl shadow-brand-500/15 scale-105'
+                                                : 'border-neutral-200 dark:border-[#F9A61A]/20 bg-white dark:bg-espresso-card-top'
                                         }`}
-                                        style={plan.is_featured ? { background: 'rgb(var(--brand-950))' } : {}}
                                     >
                                         {plan.is_featured && (
                                             <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
-                                                <span className="rounded-full text-xs font-bold px-3 py-1 shadow" style={{ background: 'rgb(var(--brand-600))', color: '#ffffff' }}>{t('welcome.most_popular')}</span>
+                                                <span className="brand-btn-gold rounded-full text-xs font-bold px-3.5 py-1">{t('welcome.most_popular')}</span>
                                             </div>
                                         )}
                                         <div>
@@ -177,10 +173,9 @@ export default function Pricing({ landing = {}, plans = [], canRegister, currenc
                                         {canRegister && (
                                             <Link
                                                 href={route('register')}
-                                                className={`block text-center rounded-xl py-3 text-sm font-bold transition-all duration-200 ${
-                                                    plan.is_featured ? 'text-white hover:opacity-90' : 'border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:border-brand-500/50 hover:text-brand-600 dark:hover:text-brand-500'
+                                                className={`block text-center rounded-full py-3 text-sm font-bold transition-all duration-200 ${
+                                                    plan.is_featured ? 'brand-btn-gold' : 'border border-neutral-200 dark:border-[#F9A61A]/30 text-neutral-700 dark:text-[#FAF9F9] hover:border-brand-500/60 hover:text-brand-600 dark:hover:text-brand-400'
                                                 }`}
-                                                style={plan.is_featured ? { background: 'rgb(var(--brand-600))' } : {}}
                                             >
                                                 {isFree ? t('welcome.get_started_free') : t('welcome.upgrade')}
                                             </Link>
@@ -214,7 +209,7 @@ export default function Pricing({ landing = {}, plans = [], canRegister, currenc
                                     <StarRating />
                                     <blockquote className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed flex-1">&ldquo;{t.text}&rdquo;</blockquote>
                                     <div className="flex items-center gap-3 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-                                        <div className="h-9 w-9 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0" style={{ background: 'rgb(var(--brand-600))' }}>
+                                        <div className="h-9 w-9 rounded-full bg-brand-600 text-on-brand flex items-center justify-center text-sm font-bold flex-shrink-0">
                                             {t.name.charAt(0)}
                                         </div>
                                         <div>
@@ -270,11 +265,10 @@ export default function Pricing({ landing = {}, plans = [], canRegister, currenc
                         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                             <Link
                                 href={route('register')}
-                                className="inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90"
-                                style={{ background: 'rgb(var(--brand-600))' }}
+                                className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                             >
                                 {t('pricing.start_free_trial')}
-                                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+                                <svg className="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
                             </Link>
                             <Link href="/contact" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 dark:border-neutral-700 px-7 py-3.5 text-base font-semibold text-neutral-700 dark:text-neutral-300 hover:border-neutral-400 transition-all duration-200">
                                 {t('pricing.talk_to_sales')}

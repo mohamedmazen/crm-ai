@@ -125,10 +125,7 @@ export default function UseCases({ landing = {}, canRegister }) {
             </Head>
 
             {/* ── Page hero ── */}
-            <section
-                className="relative overflow-hidden py-20 text-center"
-                style={{ background: 'radial-gradient(ellipse 60% 60% at 50% 0%, rgb(var(--brand-400) / 0.18) 0%, transparent 70%), rgb(var(--brand-950))' }}
-            >
+            <section className="brand-hero-glow relative overflow-hidden py-20 text-center">
                 <div
                     className="pointer-events-none absolute inset-0"
                     style={{
@@ -147,8 +144,7 @@ export default function UseCases({ landing = {}, canRegister }) {
                     {canRegister && (
                         <Link
                             href={route('register')}
-                            className="mt-8 inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90"
-                            style={{ background: 'rgb(var(--brand-600))' }}
+                            className="brand-btn-gold mt-8 inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                         >
                             {t('use_cases.start_free_trial')}
                         </Link>
@@ -221,8 +217,7 @@ export default function UseCases({ landing = {}, canRegister }) {
                         {steps.map((step, idx) => (
                             <div key={idx} className="text-center">
                                 <div
-                                    className="mx-auto mb-4 h-12 w-12 rounded-full flex items-center justify-center font-bold text-lg text-white"
-                                    style={{ background: 'rgb(var(--brand-600))', boxShadow: '0 4px 16px rgb(var(--brand-400) / 0.35)' }}
+                                    className="brand-btn-gold mx-auto mb-4 h-12 w-12 rounded-full flex items-center justify-center font-bold text-lg"
                                 >
                                     {step.n}
                                 </div>
@@ -235,24 +230,20 @@ export default function UseCases({ landing = {}, canRegister }) {
             </section>
 
             {/* ── CTA ── */}
-            <section
-                className="py-20"
-                style={{ background: 'radial-gradient(ellipse 60% 80% at 50% 50%, rgb(var(--brand-400) / 0.12) 0%, transparent 70%), rgb(var(--brand-950))' }}
-            >
+            <section className="brand-hero-glow py-20">
                 <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                     <h2 className="text-3xl font-bold text-white tracking-tight">{t('use_cases.cta_title')}</h2>
-                    <p className="mt-3 text-neutral-400">{t('use_cases.cta_subtitle')}</p>
+                    <p className="mt-3 text-[#D1D5DB]">{t('use_cases.cta_subtitle')}</p>
                     {canRegister && (
                         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                             <Link
                                 href={route('register')}
-                                className="inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90"
-                                style={{ background: 'rgb(var(--brand-600))' }}
+                                className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold"
                             >
                                 {t('use_cases.start_free_trial')}
-                                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
+                                <svg className="h-4 w-4 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" /></svg>
                             </Link>
-                            <Link href="/pricing" className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/8 text-white px-7 py-3.5 text-base font-semibold hover:bg-white/15 backdrop-blur-sm transition-all duration-200">
+                            <Link href="/pricing" className="brand-btn-dark inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold">
                                 {t('use_cases.view_pricing')}
                             </Link>
                         </div>

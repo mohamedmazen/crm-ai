@@ -33,10 +33,7 @@ export default function Integrations({ canRegister, landing = {} }) {
             />
 
             {/* Hero */}
-            <section
-                className="relative overflow-hidden"
-                style={{ background: 'radial-gradient(ellipse 70% 65% at 50% 0%, rgb(var(--brand-400) / 0.18) 0%, transparent 60%), rgb(var(--brand-950))' }}
-            >
+            <section className="brand-hero-glow relative overflow-hidden">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-20 text-center">
                     <div className="flex justify-center mb-6"><Badge text={s('integrations_page_badge')} /></div>
                     <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white max-w-3xl mx-auto leading-tight">
@@ -81,7 +78,7 @@ export default function Integrations({ canRegister, landing = {} }) {
                     </p>
                     <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                         {canRegister && (
-                            <Link href={route('register')} className="inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-base font-bold text-white shadow-lg transition-all duration-200 hover:opacity-90" style={{ background: 'rgb(var(--brand-600))' }}>
+                            <Link href={route('register')} className="brand-btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-base font-bold">
                                 {t('welcome.get_started_free', { defaultValue: 'Get Started Free' })}
                             </Link>
                         )}
