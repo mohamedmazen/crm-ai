@@ -5,6 +5,7 @@ import SeoHead from '@/Components/SeoHead';
 import { BrandMark } from '@/Components/BrandIcons';
 import { useTranslation } from 'react-i18next';
 import { useBranding } from '@/hooks/useBranding';
+import { formatCurrency } from '@/Utils/format';
 
 // ─── Icon map ─────────────────────────────────────────────────────────────────
 
@@ -504,7 +505,7 @@ function PricingSection({ plans }) {
 
                                 <div className="mt-5 mb-6">
                                     <span className={`text-4xl font-bold ${plan.is_featured ? 'text-white' : 'text-neutral-900 dark:text-white'}`}>
-                                        {price === 0 ? t('welcome.free') : `$${parseFloat(price).toFixed(0)}`}
+                                        {price === 0 ? t('welcome.free') : formatCurrency(parseFloat(price), 'EGP', { maximumFractionDigits: 0 })}
                                     </span>
                                     {price > 0 && (
                                         <span className={`text-sm ml-1 ${plan.is_featured ? 'text-neutral-400' : 'text-neutral-500 dark:text-neutral-400'}`}>{yearly ? t('welcome.per_year') : t('welcome.per_month')}</span>
@@ -984,7 +985,7 @@ export default function Welcome({ auth, canLogin, canRegister, landing = {}, pla
             applicationCategory: 'BusinessApplication',
             operatingSystem: 'Web',
             description: metaDesc,
-            offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            offers: { '@type': 'Offer', price: '0', priceCurrency: 'EGP' },
             aggregateRating: { '@type': 'AggregateRating', ratingValue: '4.9', ratingCount: '1280' },
         },
     ];

@@ -4,6 +4,9 @@ import {
     isRtlLocale,
     formatNumber,
     formatCurrency,
+    formatCurrencyCents,
+    formatCompactCurrency,
+    getCurrencySymbol,
     formatPercent,
     formatDate,
     formatDateTime,
@@ -52,6 +55,15 @@ describe('format helpers', () => {
 
     it('formats currency and percentages', () => {
         expect(formatCurrency(12.5, 'USD')).toBe('$12.50');
+        expect(formatCurrency(1250)).toContain('EGP');
+        expect(formatCurrencyCents(125000)).toContain('EGP');
+        expect(formatCompactCurrency(1500)).toContain('EGP');
+        expect(getCurrencySymbol('EGP')).toBe('EGP');
+
+        document.documentElement.setAttribute('lang', 'ar');
+        expect(getCurrencySymbol('EGP')).toBe('ج.م');
+
+        document.documentElement.setAttribute('lang', 'en');
         expect(formatPercent(0.25)).toBe('25%');
         expect(formatPercent(0.256, { maximumFractionDigits: 0 })).toBe('26%');
     });

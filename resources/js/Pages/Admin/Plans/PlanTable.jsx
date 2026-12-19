@@ -4,13 +4,13 @@ import { Dropdown } from '@/Components/ui';
 import { ChevronUp, ChevronDown, MoreVertical, Pencil, Copy, Power, PowerOff, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-function formatPrice(cents, currency = 'USD') {
+function formatPrice(cents, currency = 'EGP') {
     if (cents == null) return '—';
     const amount = (cents || 0) / 100;
     try {
         return new Intl.NumberFormat(undefined, {
             style: 'currency',
-            currency: currency || 'USD',
+            currency: currency || 'EGP',
             minimumFractionDigits: 0,
             maximumFractionDigits: 0,
         }).format(amount);

@@ -18,7 +18,7 @@ export default function Pricing({
     current_plan_id = null,
     register_url = '/register',
     checkout_url = null,
-    currency = 'USD',
+    currency = 'EGP',
     currency_options = [],
 }) {
     const { t } = useTranslation();

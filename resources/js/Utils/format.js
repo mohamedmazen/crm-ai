@@ -52,6 +52,48 @@ export function formatCurrency(value, currency = 'EGP', options = {}) {
     }
 }
 
+export function formatCurrencyCents(cents, currency = 'EGP', options = {}) {
+    const n = toNumber(cents);
+    if (n === null) {
+        return formatCurrency(0, currency, options);
+    }
+    return formatCurrency(n / 100, currency, options);
+}
+
+export function formatCompactCurrency(value, currency = 'EGP') {
+    const n = toNumber(value);
+    if (n === null) {
+        return formatCurrency(0, currency);
+    }
+    const code = (currency || 'EGP').toUpperCase();
+    try {
+        return new Intl.NumberFormat(getIntlLocale(), {
+            style: 'currency',
+            currency: code,
+            notation: Math.abs(n) >= 1000 ? 'compact' : 'standard',
+            maximumFractionDigits: Math.abs(n) >= 1000 ? 1 : 2,
+        }).format(n);
+    } catch {
+        return formatCurrency(n, code);
+    }
+}
+
+export function getCurrencySymbol(currency = 'EGP') {
+    const code = (currency || 'EGP').toUpperCase();
+    if (code === 'EGP') {
+        return isRtlLocale() ? 'ج.م' : 'EGP';
+    }
+    try {
+        const parts = new Intl.NumberFormat(getIntlLocale(), {
+            style: 'currency',
+            currency: code,
+        }).formatToParts(0);
+        return parts.find((p) => p.type === 'currency')?.value || code;
+    } catch {
+        return code;
+    }
+}
+
 export function formatPercent(value, options = {}) {
     const n = toNumber(value);
     if (n === null) {

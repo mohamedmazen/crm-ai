@@ -24,7 +24,7 @@ Here's your performance summary for **{{ $period }}**.
 | Metric | Value |
 |--------|-------|
 | Total Tokens | {{ number_format($stats['ai_tokens']) }} |
-| Estimated Cost | ${{ number_format($stats['ai_cost_usd'], 2) }} |
+| Estimated Cost | EGP {{ number_format($stats['ai_cost_usd'], 2) }} |
 | AI Runs | {{ number_format($stats['ai_runs']) }} |
 @endcomponent
 

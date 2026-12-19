@@ -49,7 +49,7 @@ function formatOrderTotal(meta) {
     try {
         return new Intl.NumberFormat(undefined, {
             style: 'currency',
-            currency: meta.currency || 'USD',
+            currency: meta.currency || 'EGP',
         }).format(Number(meta.total ?? 0));
     } catch {
         return String(meta.total ?? '');

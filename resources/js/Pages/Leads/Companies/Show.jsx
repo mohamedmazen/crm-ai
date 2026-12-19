@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@/Utils/format';
 import ClientLayout from '@/Layouts/ClientLayout';
 import Button from '@/Components/ui/Button';
 import Modal from '@/Components/ui/Modal';
@@ -191,7 +192,7 @@ export default function CompanyShow({
                                 {t('companies.kpi_open_pipeline') || 'Open Pipeline'}
                             </span>
                             <div className="mt-1 text-2xl font-bold text-blue-900 dark:text-blue-200">
-                                ${Number(metrics.open_deals_value).toLocaleString()}
+                                {formatCurrency(metrics.open_deals_value ?? 0, 'EGP', { maximumFractionDigits: 0 })}
                             </div>
                         </div>
 
@@ -201,7 +202,7 @@ export default function CompanyShow({
                                 {t('companies.kpi_won_revenue') || 'Won Revenue'}
                             </span>
                             <div className="mt-1 text-2xl font-bold text-emerald-900 dark:text-emerald-200">
-                                ${Number(metrics.won_deals_value).toLocaleString()}
+                                {formatCurrency(metrics.won_deals_value ?? 0, 'EGP', { maximumFractionDigits: 0 })}
                             </div>
                         </div>
 
@@ -211,7 +212,7 @@ export default function CompanyShow({
                                 {t('companies.kpi_lost_deals') || 'Lost Deals'}
                             </span>
                             <div className="mt-1 text-2xl font-bold text-rose-900 dark:text-rose-200">
-                                ${Number(metrics.lost_deals_value).toLocaleString()}
+                                {formatCurrency(metrics.lost_deals_value ?? 0, 'EGP', { maximumFractionDigits: 0 })}
                             </div>
                         </div>
                     </div>
@@ -300,7 +301,7 @@ export default function CompanyShow({
                                             </td>
 
                                             <td className="px-4 py-3.5 text-end font-semibold text-neutral-900 dark:text-neutral-100 tabular-nums">
-                                                {lead.deal_value ? `$${Number(lead.deal_value).toLocaleString()}` : '—'}
+                                                {lead.deal_value ? formatCurrency(lead.deal_value, lead.currency || 'EGP', { maximumFractionDigits: 0 }) : '—'}
                                             </td>
 
                                             <td className="px-4 py-3.5 text-neutral-600 dark:text-neutral-300 text-xs">

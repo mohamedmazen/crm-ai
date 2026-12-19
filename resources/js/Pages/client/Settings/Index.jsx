@@ -18,7 +18,7 @@ export default function ClientSettingsIndex({
     const docsUrl = branding?.docs_url;
     const form = useForm({
         locale: preferences.locale ?? 'en',
-        display_currency: preferences.display_currency ?? 'USD',
+        display_currency: preferences.display_currency ?? 'EGP',
         theme: preferences.theme ?? 'light',
         timezone: preferences.timezone ?? browserTz() ?? 'Africa/Cairo',
         client_name: client?.name ?? '',

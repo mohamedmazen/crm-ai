@@ -4,6 +4,7 @@ import { KpiCard, BarChart, DonutChart } from '@/Components/Charts';
 import { DatePicker } from '@/Components/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatCurrencyCents } from '@/Utils/format';
 
 export default function AiReportIndex({ kpis, tokensByDay, tokensByModel, topChatbots, dateRange }) {
     const { t } = useTranslation();
@@ -49,7 +50,7 @@ export default function AiReportIndex({ kpis, tokensByDay, tokensByModel, topCha
                 {/* KPI strip */}
                 <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     <KpiCard label={t('reports.kpi_total_tokens')} value={kpis.total_tokens} />
-                    <KpiCard label={t('reports.kpi_est_cost')} value={`$${(kpis.total_cost_cents / 100).toFixed(2)}`} />
+                    <KpiCard label={t('reports.kpi_est_cost')} value={formatCurrencyCents(kpis.total_cost_cents, 'EGP')} />
                     <KpiCard label={t('reports.kpi_avg_latency')} value={kpis.avg_latency_ms} unit="ms" trend="down" />
                     <KpiCard label={t('reports.kpi_error_rate')} value={kpis.error_rate} unit="%" trend="down" />
                 </div>

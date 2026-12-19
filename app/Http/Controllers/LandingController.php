@@ -84,7 +84,7 @@ class LandingController extends Controller
 
         return array_key_exists($requested, $regions)
             ? $requested
-            : strtoupper((string) (Currency::defaultCode() ?? 'USD'));
+            : strtoupper((string) (Currency::defaultCode() ?? 'EGP'));
     }
 
     public function index(): Response|RedirectResponse

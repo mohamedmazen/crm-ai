@@ -52,7 +52,7 @@ function DeleteConfirmModal({ show, plan, onClose, onConfirm }) {
     );
 }
 
-export default function AdminPlansIndex({ plans = [], currencies = [], defaultCurrency = 'USD', limitKeys = [] }) {
+export default function AdminPlansIndex({ plans = [], currencies = [], defaultCurrency = 'EGP', limitKeys = [] }) {
     const { t } = useTranslation();
     const { flash } = usePage().props;
     const openEditPlanId = flash?.openEditPlanId ?? null;

@@ -260,14 +260,14 @@ export default function Pipeline({
                                     <span>
                                         {t('leads.total_pipeline_value') || 'Pipeline Value'}:{' '}
                                         <strong className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                                            {formatCurrency(boardDealValue, 'USD', { maximumFractionDigits: 0 })}
+                                            {formatCurrency(boardDealValue, 'EGP', { maximumFractionDigits: 0 })}
                                         </strong>
                                     </span>
                                     <span>•</span>
                                     <span>
                                         {t('leads.weighted_value') || 'Weighted'}:{' '}
                                         <strong className="text-brand-600 dark:text-brand-400 font-semibold">
-                                            {formatCurrency(boardWeightedValue, 'USD', { maximumFractionDigits: 0 })}
+                                            {formatCurrency(boardWeightedValue, 'EGP', { maximumFractionDigits: 0 })}
                                         </strong>
                                     </span>
                                 </>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head, router, Link, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@/Utils/format';
 import ClientLayout from '@/Layouts/ClientLayout';
 import Button from '@/Components/ui/Button';
 import MergeModal from './MergeModal';
@@ -181,7 +182,7 @@ export default function DuplicatesIndex({
                                                 </span>
                                                 <span>•</span>
                                                 <span className="tabular-nums font-semibold text-neutral-900 dark:text-neutral-100">
-                                                    ${Number(lead.deal_value || 0).toLocaleString()}
+                                                    {formatCurrency(lead.deal_value || 0, lead.currency || 'EGP', { maximumFractionDigits: 0 })}
                                                 </span>
                                                 <span>•</span>
                                                 <span>{lead.activities_count ?? 0} activities</span>

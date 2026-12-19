@@ -4,9 +4,10 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 import { Package, ArrowRightCircle, CreditCard, ChevronDown, FileText, RefreshCw } from 'lucide-react';
 import { formatDateTz } from '@/Utils/datetime';
+import { formatCurrencyCents } from '@/Utils/format';
 
-function formatCurrency(cents, currency = 'USD') {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: (currency ?? 'USD').toUpperCase() }).format(cents / 100);
+function formatCurrency(cents, currency = 'EGP') {
+    return formatCurrencyCents(cents, currency || 'EGP');
 }
 
 function ChangePlanModal({ subscription, plans, onClose }) {
@@ -84,7 +85,7 @@ function ChangePlanModal({ subscription, plans, onClose }) {
                         </div>
                         {couponStatus && (
                             <p className={`text-xs mt-1 ${couponStatus.valid ? 'text-green-700 dark:text-green-400' : 'text-coral-600 dark:text-coral-400'}`}>
-                                {couponStatus.valid ? t('subscription.coupon_applied', { amount: couponStatus.kind === 'percent' ? couponStatus.amount + '%' : '$' + (couponStatus.amount / 100).toFixed(2) }) : couponStatus.message}
+                                {couponStatus.valid ? t('subscription.coupon_applied', { amount: couponStatus.kind === 'percent' ? couponStatus.amount + '%' : formatCurrencyCents(couponStatus.amount, 'EGP') }) : couponStatus.message}
                             </p>
                         )}
                     </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Head, router, Link, usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@/Utils/format';
 import ClientLayout from '@/Layouts/ClientLayout';
 import Button from '@/Components/ui/Button';
 import Modal from '@/Components/ui/Modal';
@@ -363,7 +364,7 @@ export default function CompaniesIndex({
                                             </td>
 
                                             <td className="px-4 py-3.5 text-end font-semibold text-neutral-900 dark:text-neutral-100 tabular-nums">
-                                                ${Number(company.total_deals_value ?? 0).toLocaleString()}
+                                                {formatCurrency(company.total_deals_value ?? 0, 'EGP', { maximumFractionDigits: 0 })}
                                             </td>
 
                                             <td className="px-4 py-3.5 text-neutral-600 dark:text-neutral-300 text-xs">

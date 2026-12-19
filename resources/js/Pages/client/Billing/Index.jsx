@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { CreditCard, Package, Download } from 'lucide-react';
 import { formatDateTz } from '@/Utils/datetime';
 
-function formatAmount(cents, currency = 'USD') {
+function formatAmount(cents, currency = 'EGP') {
     return new Intl.NumberFormat(undefined, {
         style: 'currency',
-        currency: currency || 'USD',
+        currency: currency || 'EGP',
     }).format((cents || 0) / 100);
 }
 

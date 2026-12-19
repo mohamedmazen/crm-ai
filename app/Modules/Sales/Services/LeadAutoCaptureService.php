@@ -247,7 +247,7 @@ class LeadAutoCaptureService
 
         $lead->update([
             'deal_value' => $commerce['value'],
-            'currency' => $commerce['currency'] ?? $lead->currency ?? 'USD',
+            'currency' => $commerce['currency'] ?? $lead->currency ?? 'EGP',
         ]);
     }
 

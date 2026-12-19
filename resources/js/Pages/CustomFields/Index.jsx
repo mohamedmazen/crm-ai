@@ -322,7 +322,7 @@ export default function CustomFieldsIndex({
                                         type="text"
                                         value={options}
                                         onChange={(e) => setOptions(e.target.value)}
-                                        placeholder="e.g. Under $10k, $10k-$50k, Over $50k"
+                                        placeholder="e.g. Under 10k EGP, 10k-50k EGP, Over 50k EGP"
                                         required
                                         className="mt-1 w-full rounded-soft border-soft bg-white px-3 py-1.5 text-sm dark:bg-neutral-800 dark:text-neutral-100"
                                     />

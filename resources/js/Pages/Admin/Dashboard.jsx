@@ -17,13 +17,9 @@ import {
 } from 'lucide-react';
 import { LineChart, BarChart, DonutChart } from '@/Components/Charts';
 import { RangeFilter, StatTile, WidgetCard, EmptyState } from '@/Components/Dashboard';
+import { formatCompactCurrency } from '@/Utils/format';
 
-const usd = (d) => {
-    const n = Number(d || 0);
-    if (Math.abs(n) >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
-    if (Math.abs(n) >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
-    return `$${n.toFixed(2)}`;
-};
+const usd = (d) => formatCompactCurrency(d, 'EGP');
 const fromCents = (c) => usd((c || 0) / 100);
 const spark = (arr, key) => (arr || []).map((d) => ({ v: Number(d[key] || 0) }));
 const sumRow = (d) => Object.entries(d).reduce((s, [k, v]) => (k === 'date' ? s : s + Number(v || 0)), 0);

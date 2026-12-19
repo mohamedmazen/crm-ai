@@ -40,7 +40,7 @@ class SettingsController extends Controller
         return Inertia::render('client/Settings/Index', [
             'preferences' => [
                 'locale' => $user->locale ?? config('app.locale', 'en'),
-                'display_currency' => $user->display_currency ?? 'USD',
+                'display_currency' => $user->display_currency ?? 'EGP',
                 'theme' => $user->theme ?? 'light',
                 'timezone' => $user->timezone ?? config('app.default_timezone', 'Africa/Cairo'),
             ],

@@ -2,6 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Phone, Globe, Star, UserCheck, GripVertical, DollarSign, User, AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@/Utils/format';
 import ScoreBadge from './ScoreBadge';
 import FollowUpBadge from './FollowUpBadge';
 
@@ -52,7 +53,7 @@ export function LeadCardView({ lead, onOpen, dragging = false, overlay = false, 
             {lead.deal_value > 0 && (
                 <div className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                     <span>
-                        {lead.currency || '$'}{Number(lead.deal_value).toLocaleString()}
+                        {formatCurrency(lead.deal_value, lead.currency || 'EGP', { maximumFractionDigits: 0 })}
                     </span>
                     {lead.probability !== null && lead.probability !== undefined && (
                         <span className="text-3xs font-normal text-neutral-500 dark:text-neutral-400">

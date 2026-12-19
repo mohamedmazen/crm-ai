@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { router } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@/Utils/format';
 import Modal from '@/Components/ui/Modal';
 import Button from '@/Components/ui/Button';
 import {
@@ -169,7 +170,7 @@ export default function MergeModal({ group, show, onClose }) {
                                     <div className="mt-3 flex flex-wrap items-center gap-2 text-2xs text-neutral-500 dark:text-neutral-400 border-t border-soft/60 pt-2">
                                         <span>{lead.stage?.name || 'No Stage'}</span>
                                         <span>•</span>
-                                        <span>${Number(lead.deal_value || 0).toLocaleString()}</span>
+                                        <span>{formatCurrency(lead.deal_value || 0, lead.currency || 'EGP', { maximumFractionDigits: 0 })}</span>
                                         <span>•</span>
                                         <span>{lead.activities_count ?? 0} activities</span>
                                     </div>
@@ -264,7 +265,7 @@ export default function MergeModal({ group, show, onClose }) {
                                             onChange={() => setSelectedFields((prev) => ({ ...prev, deal_value: val }))}
                                             className="text-brand-600 dark:text-brand-400 focus:ring-brand-500 h-3.5 w-3.5"
                                         />
-                                        <span className="text-neutral-800 dark:text-neutral-200 font-medium">${Number(val).toLocaleString()}</span>
+                                        <span className="text-neutral-800 dark:text-neutral-200 font-medium">{formatCurrency(val, 'EGP', { maximumFractionDigits: 0 })}</span>
                                     </label>
                                 ))}
                             </div>

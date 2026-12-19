@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@/Utils/format';
 import ScoreBadge from './Partials/ScoreBadge';
 import useInertiaLoading from '@/hooks/useInertiaLoading';
 
@@ -186,7 +187,7 @@ export default function LeadsIndex({
                         </Link>
                         {lead.deal_value > 0 && (
                             <span className="ms-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                                {lead.currency || '$'}{Number(lead.deal_value).toLocaleString()}
+                                {formatCurrency(lead.deal_value, lead.currency || 'EGP', { maximumFractionDigits: 0 })}
                             </span>
                         )}
                         {lead.address && <p className="max-w-xs truncate text-xs text-neutral-500 dark:text-neutral-400">{lead.address}</p>}

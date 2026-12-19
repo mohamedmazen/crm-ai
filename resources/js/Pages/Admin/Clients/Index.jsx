@@ -841,7 +841,7 @@ export default function AdminClientsIndex({ clients, plans = [], filters = {}, t
                                                 )}
                                             </span>
                                             <span className="text-sm text-neutral-500 dark:text-neutral-400">
-                                                Monthly: {p.currency_code ?? 'USD'} {((p.monthly_price_cents ?? 0) / 100).toFixed(2)} · Yearly: {p.currency_code ?? 'USD'} {((p.yearly_price_cents ?? 0) / 100).toFixed(2)}
+                                                Monthly: {p.currency_code ?? 'EGP'} {((p.monthly_price_cents ?? 0) / 100).toFixed(2)} · Yearly: {p.currency_code ?? 'EGP'} {((p.yearly_price_cents ?? 0) / 100).toFixed(2)}
                                             </span>
                                         </label>
                                     ))}

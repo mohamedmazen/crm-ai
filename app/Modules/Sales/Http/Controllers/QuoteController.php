@@ -237,7 +237,7 @@ class QuoteController extends Controller
                 ->orderBy('name')
                 ->limit(500)
                 ->get(['id', 'name']),
-            'currencies' => $codes !== [] ? $codes : ['USD', 'EGP', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR'],
+            'currencies' => $codes !== [] ? $codes : ['EGP', 'USD', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR'],
             'defaultCurrency' => Currency::defaultCode(),
         ];
     }

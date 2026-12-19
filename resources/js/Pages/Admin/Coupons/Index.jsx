@@ -4,6 +4,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import { DatePicker } from '@/Components/ui';
 import { Tag, Plus, Pencil, Trash2, Check, X } from 'lucide-react';
 import { formatDateTz } from '@/Utils/datetime';
+import { formatCurrencyCents } from '@/Utils/format';
 import { useTranslation } from 'react-i18next';
 
 function CouponForm({ coupon = null, onClose }) {
@@ -184,7 +185,7 @@ export default function CouponsIndex({ coupons }) {
                                         <>
                                             <td className="px-4 py-3 font-mono font-semibold text-brand-600 dark:text-brand-400">{coupon.code}</td>
                                             <td className="px-4 py-3 text-neutral-700 dark:text-neutral-300">
-                                                {coupon.kind === 'percent' ? `${coupon.amount}%` : `$${(coupon.amount / 100).toFixed(2)}`}
+                                                {coupon.kind === 'percent' ? `${coupon.amount}%` : formatCurrencyCents(coupon.amount, 'EGP')}
                                             </td>
                                             <td className="px-4 py-3 text-neutral-600 dark:text-neutral-400 capitalize">
                                                 {coupon.duration}{coupon.duration_in_months ? ` (${coupon.duration_in_months}mo)` : ''}

@@ -2,6 +2,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Pencil, Trophy, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@/Utils/format';
 import LeadCard from './LeadCard';
 
 export const STAGE_COLORS = {
@@ -32,7 +33,7 @@ export default function StageColumn({ stage, onOpenLead, onEditStage }) {
                     </span>
                     {stage.totalValue > 0 && (
                         <span className="shrink-0 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                            ${Number(stage.totalValue).toLocaleString()}
+                            {formatCurrency(stage.totalValue, 'EGP', { maximumFractionDigits: 0 })}
                         </span>
                     )}
                 </div>

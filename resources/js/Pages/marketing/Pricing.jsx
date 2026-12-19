@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import LandingLayout from '@/Layouts/LandingLayout';
 import { useTranslation } from 'react-i18next';
+import { formatCurrency } from '@/Utils/format';
 
 function Badge({ text }) {
     if (!text) return null;
@@ -25,7 +26,7 @@ function StarRating() {
     );
 }
 
-export default function Pricing({ landing = {}, plans = [], canRegister, currency = 'USD', currency_options = [] }) {
+export default function Pricing({ landing = {}, plans = [], canRegister, currency = 'EGP', currency_options = [] }) {
     const { t } = useTranslation();
     const [yearly, setYearly] = useState(false);
     const s = (key, def = '') => landing[`landing.${key}`] ?? def;
@@ -147,7 +148,7 @@ export default function Pricing({ landing = {}, plans = [], canRegister, currenc
                                         </div>
                                         <div className="mt-5 mb-6">
                                             <span className={`text-4xl font-bold ${plan.is_featured ? 'text-white' : 'text-neutral-900 dark:text-white'}`}>
-                                                {isFree ? t('welcome.free') : (priceDisplay ?? `$${parseFloat(price).toFixed(0)}`)}
+                                                {isFree ? t('welcome.free') : (priceDisplay ?? formatCurrency(parseFloat(price), currency, { maximumFractionDigits: 0 }))}
                                             </span>
                                             {! isFree && (
                                                 <span className={`text-sm ml-1 ${plan.is_featured ? 'text-neutral-400' : 'text-neutral-500 dark:text-neutral-400'}`}>{yearly ? t('welcome.per_year') : t('welcome.per_month')}</span>

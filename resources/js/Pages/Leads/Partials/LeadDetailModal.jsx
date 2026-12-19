@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { router } from '@inertiajs/react';
 import useFeature from '@/hooks/useFeature';
+import { getCurrencySymbol } from '@/Utils/format';
 import ScoreBadge from './ScoreBadge';
 import FollowUpBadge from './FollowUpBadge';
 import ActivityTimeline from './ActivityTimeline';
@@ -264,7 +265,7 @@ export default function LeadDetailModal({ detail, stages, activityTypes, callOut
 function DealEditor({ lead, stageHistory }) {
     const { t } = useTranslation();
     const [dealValue, setDealValue] = useState(lead.deal_value ?? '');
-    const [currency, setCurrency] = useState(lead.currency ?? 'USD');
+    const [currency, setCurrency] = useState(lead.currency ?? 'EGP');
     const [probability, setProbability] = useState(lead.probability ?? '');
     const [expectedCloseDate, setExpectedCloseDate] = useState(lead.expected_close_date ?? '');
     const [status, setStatus] = useState(lead.status ?? 'new');
@@ -302,8 +303,8 @@ function DealEditor({ lead, stageHistory }) {
                             {t('leads.deal_value') || 'Deal Value'}
                         </label>
                         <div className="mt-1 flex rounded-soft shadow-sm">
-                            <span className="inline-flex items-center rounded-l-soft border border-r-0 border-soft bg-neutral-100 px-3 text-sm text-neutral-600 dark:text-neutral-400 dark:bg-neutral-800">
-                                $
+                            <span className="inline-flex items-center rounded-s-soft border border-e-0 border-soft bg-neutral-100 px-3 text-sm text-neutral-600 dark:text-neutral-400 dark:bg-neutral-800">
+                                {getCurrencySymbol(currency)}
                             </span>
                             <input
                                 type="number"
