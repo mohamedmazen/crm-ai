@@ -101,6 +101,47 @@ class Client extends Model
     }
 
     /**
+     * Whether this client previously had a subscription (admin-assigned or
+     * self-serve) that is no longer active/valid. Used to lock out services
+     * immediately once a time-limited plan (such as the 60-day Unlimited plan)
+     * or trial/paid subscription ends.
+     */
+    public function hasExpiredSubscription(): bool
+    {
+        if ($this->effectivePlan() !== null) {
+            return false;
+        }
+
+        if ($this->clientSubscriptions()->exists()) {
+            return true;
+        }
+
+        return Subscription::whereIn('user_id', $this->users()->select('id'))->exists();
+    }
+
+    /**
+     * The most recently ended subscription (for display on the expired screen).
+     */
+    public function latestEndedSubscription(): ClientSubscription|Subscription|null
+    {
+        $clientSub = $this->clientSubscriptions()
+            ->with('plan')
+            ->orderByDesc('ends_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($clientSub) {
+            return $clientSub;
+        }
+
+        return Subscription::whereIn('user_id', $this->users()->select('id'))
+            ->with('plan')
+            ->orderByDesc('ends_at')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
      * Seats currently reserved: real users plus invitations that are still
      * pending. Counting invites stops a client from oversubscribing the plan
      * between sending an invite and the invitee accepting it.
@@ -124,6 +165,10 @@ class Client extends Model
      */
     public function hasAvailableSeat(int $reservedSeats = 0): bool
     {
+        if ($this->hasExpiredSubscription()) {
+            return false;
+        }
+
         $limit = $this->effectivePlan()?->limitValue('users');
 
         return $limit === null || ($this->seatUsage() - $reservedSeats) < (int) $limit;

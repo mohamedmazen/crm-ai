@@ -2,6 +2,7 @@
 
 namespace App\Modules\Social\Jobs;
 
+use App\Models\Workspace;
 use App\Modules\Social\Models\SocialPost;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -20,6 +21,10 @@ class DispatchScheduledPostsJob implements ShouldQueue
             ->get(['id', 'workspace_id']);
 
         foreach ($affected as $post) {
+            if (Workspace::isSubscriptionExpired((int) $post->workspace_id)) {
+                continue;
+            }
+
             // updateOrFail pattern: only dispatch if we are the one who flipped the status.
             $updated = SocialPost::where('id', $post->id)
                 ->where('status', 'scheduled')
@@ -44,6 +49,10 @@ class DispatchScheduledPostsJob implements ShouldQueue
             ->where('updated_at', '<', now()->subMinutes(30))
             ->get(['id', 'workspace_id', 'updated_at'])
             ->each(function (SocialPost $post) {
+                if (Workspace::isSubscriptionExpired((int) $post->workspace_id)) {
+                    return;
+                }
+
                 Log::warning('Requeueing social post stuck in publishing', ['post_id' => $post->id]);
 
                 // Reset the staleness clock so the next ticks don't re-dispatch

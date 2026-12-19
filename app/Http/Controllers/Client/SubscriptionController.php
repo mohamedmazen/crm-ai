@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Events\PlanChanged;
+use App\Events\SubscriptionStarted;
 use App\Http\Controllers\Controller;
 use App\Models\ClientSubscription;
 use App\Models\Coupon;
@@ -31,13 +33,20 @@ class SubscriptionController extends Controller
 
         $subscription = null;
         $canCancel = false;
-        $canUpgrade = true;
+        $canUpgrade = false;
+        $inPlaceGateways = ['stripe', 'paymob', 'myfatoorah', 'fawry', 'tap'];
 
         if ($effective) {
             $plan = $effective->plan;
             $isClientSubscription = $effective instanceof ClientSubscription;
             $canCancel = ! $isClientSubscription && $effective instanceof Subscription && $effective->isActive();
-            $canUpgrade = ! $isClientSubscription;
+            // Only subscriptions backed by a payment gateway supporting in-place
+            // plan swaps can use the modal; trial, free, manual, PayPal, and
+            // admin-managed plans upgrade cleanly via the pricing/checkout page.
+            $canUpgrade = ! $isClientSubscription
+                && $effective instanceof Subscription
+                && $effective->isActive()
+                && in_array($effective->gateway, $inPlaceGateways, true);
 
             $renewsAt = null;
             $endsAt = null;
@@ -72,8 +81,8 @@ class SubscriptionController extends Controller
             'id' => $p->id,
             'name' => $p->name,
             'slug' => $p->slug,
-            'monthly_price' => $p->monthly_price,
-            'annual_price' => $p->annual_price,
+            'monthly_price_cents' => $p->monthly_price_cents,
+            'yearly_price_cents' => $p->yearly_price_cents,
         ]);
 
         $transactions = $user->paymentTransactions()
@@ -100,6 +109,32 @@ class SubscriptionController extends Controller
         ]);
     }
 
+    /**
+     * Dedicated lockout screen shown when the client's subscription (e.g. the
+     * 60-day Unlimited evaluation plan) has expired with no active replacement.
+     * Redirects straight back to the dashboard once an active plan is restored.
+     */
+    public function expired(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+
+        if (! $user || ! $user->hasExpiredSubscription()) {
+            return redirect()->route('client.dashboard');
+        }
+
+        $ended = $user->client?->latestEndedSubscription()
+            ?? $user->subscriptions()->with('plan')->orderByDesc('ends_at')->orderByDesc('id')->first();
+
+        return Inertia::render('client/Subscription/Expired', [
+            'expiredPlan' => [
+                'name' => $ended?->plan?->name,
+                'ended_at' => $ended?->ends_at?->toIso8601String(),
+            ],
+            'supportEmail' => config('saas.support_email'),
+            'canManageBilling' => $user->isClientAdministrator(),
+        ]);
+    }
+
     public function changePlan(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -110,29 +145,70 @@ class SubscriptionController extends Controller
         $user = $request->user();
         $effective = $user->effectiveSubscription();
 
-        if (! $effective instanceof Subscription) {
-            return back()->with('error', __('Subscription is managed by your organization.'));
-        }
-
-        if (! $effective->isActive()) {
-            return back()->with('error', __('No active subscription to change.'));
-        }
-
         $newPlan = Plan::where('enabled', true)->findOrFail($validated['plan_id']);
+
+        if (! $effective instanceof Subscription || ! $effective->isActive()) {
+            if ($newPlan->isFree()) {
+                $subscription = Subscription::create([
+                    'user_id' => $user->id,
+                    'plan_id' => $newPlan->id,
+                    'billing_cycle' => $validated['billing_cycle'],
+                    'status' => 'active',
+                    'starts_at' => now(),
+                    'ends_at' => null,
+                    'gateway' => 'free',
+                ]);
+                SubscriptionStarted::dispatch($user, $subscription, $newPlan);
+
+                return redirect()->route('client.subscription.show')
+                    ->with('success', __('Your plan has been updated.'));
+            }
+
+            return redirect()->route('client.pricing')
+                ->with('error', __('Please choose your plan on the pricing page to complete checkout.'));
+        }
 
         if ($newPlan->id === $effective->plan_id && $validated['billing_cycle'] === $effective->billing_cycle) {
             return back()->with('error', __('You are already on this plan and billing cycle.'));
         }
 
-        $gateway = $this->gateways->get($effective->gateway ?? 'stripe');
+        if (in_array($effective->gateway, ['trial', 'free', 'manual', null, ''], true)) {
+            if ($newPlan->isFree()) {
+                $subscription = Subscription::create([
+                    'user_id' => $user->id,
+                    'plan_id' => $newPlan->id,
+                    'billing_cycle' => $validated['billing_cycle'],
+                    'status' => 'active',
+                    'starts_at' => now(),
+                    'ends_at' => null,
+                    'gateway' => 'free',
+                ]);
+                SubscriptionStarted::dispatch($user, $subscription, $newPlan);
+
+                return redirect()->route('client.subscription.show')
+                    ->with('success', __('Your plan has been updated.'));
+            }
+
+            return redirect()->route('client.pricing')
+                ->with('error', __('Please complete checkout on the pricing page to upgrade to a paid plan.'));
+        }
+
+        $gateway = $this->gateways->get($effective->gateway);
         if (! $gateway) {
             return back()->with('error', __('Billing gateway not configured.'));
         }
 
+        $oldPlan = $effective->plan;
         $result = $gateway->changePlan($effective, $newPlan, $validated['billing_cycle']);
 
         if (! $result['ok']) {
             return back()->with('error', $result['error'] ?? __('Could not change plan.'));
+        }
+
+        // StripeGateway dispatches PlanChanged internally; emit it for other
+        // gateways too so plan-change notifications and listeners stay consistent.
+        if ($effective->gateway !== 'stripe' && $oldPlan) {
+            PlanChanged::dispatch($user, $effective->fresh(), $oldPlan, $newPlan);
         }
 
         return redirect()->route('client.subscription.show')

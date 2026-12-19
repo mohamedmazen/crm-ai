@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Events\MessageReceived;
 use App\Events\MessageSent;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Modules\AI\Models\AiChatbot;
 use App\Modules\AI\Services\ChatbotRunner;
 use App\Modules\Shared\Models\Conversation;
@@ -66,7 +67,7 @@ class AutoReplyListener
         $conversation = $message->conversation;
         $channelAccount = $conversation?->channelAccount;
 
-        if (! $channelAccount) {
+        if (! $channelAccount || Workspace::isSubscriptionExpired((int) $conversation->workspace_id)) {
             return;
         }
 

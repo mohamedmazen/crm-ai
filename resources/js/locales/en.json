@@ -5928,6 +5928,19 @@
     "Prepared for": "Prepared For",
     "Discount": "Discount",
     "Terms": "Terms",
+    "subscription_expired": {
+        "title": "Subscription Expired",
+        "subtitle": "Your workspace subscription has ended. All CRM services, automations, and API access are paused until your plan is renewed.",
+        "subtitle_with_plan": "Your {{plan}} plan has ended. All CRM services, automations, and API access are paused until you renew or upgrade.",
+        "ended_on": "Ended on {{date}}",
+        "what_happens_title": "Your data is safe",
+        "what_happens_desc": "All your contacts, conversations, pipelines, and settings are safely preserved. As soon as an active plan is restored, every service resumes immediately.",
+        "choose_plan": "Choose a Plan",
+        "contact_support": "Contact Support",
+        "ask_admin": "Please contact your organization administrator to renew the subscription.",
+        "impersonating_notice": "You are viewing this expired workspace as an administrator.",
+        "return_to_admin": "Return to Admin"
+    },
     "v27": [
         "0"
     ]

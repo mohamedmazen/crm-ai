@@ -15,6 +15,7 @@ export default function Pricing({
     gateways = [],
     flash = {},
     is_authenticated = false,
+    current_plan_id = null,
     register_url = '/register',
     checkout_url = null,
     currency = 'USD',
@@ -47,6 +48,19 @@ export default function Pricing({
         });
     };
 
+    const handleActivateFree = (planId) => {
+        if (! planId) return;
+        const loadingKey = `${planId}-free`;
+        setLoadingGateway(loadingKey);
+        router.post(checkout_url ?? route('client.checkout.store'), {
+            plan_id:       planId,
+            billing_cycle: billingCycle,
+        }, {
+            preserveScroll: true,
+            onFinish: () => setLoadingGateway(null),
+        });
+    };
+
     const getStartedHref = (plan) => {
         if (plan.is_free) {
             return is_authenticated ? route('client.dashboard') : register_url;
@@ -56,7 +70,7 @@ export default function Pricing({
 
     const switchCurrency = (code) => {
         if (code === currency) return;
-        router.get(route('pricing'), { currency: code }, {
+        router.get(is_authenticated ? route('client.pricing') : route('pricing'), { currency: code }, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -203,12 +217,25 @@ export default function Pricing({
                                         // Anonymous: Get Started → register (with plan hint)
                                         <Link
                                             href={getStartedHref(plan)}
-                                            className={`block w-full rounded-lg py-2.5 text-center text-sm font-semibold transition ${isPopular ? 'bg-brand-600 text-white hover:bg-brand-700' : 'border border-neutral-300 dark:border-neutral-600 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
+                                            className={`block w-full rounded-lg py-2.5 text-center text-sm font-semibold transition ${isPopular ? 'bg-brand-600 text-on-brand hover:bg-brand-700' : 'border border-neutral-300 dark:border-neutral-600 text-neutral-900 dark:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-800'}`}
                                         >
                                             {isFree ? t('pricing.get_started_free') : t('pricing.get_started')}
                                         </Link>
+                                    ) : current_plan_id === plan.id ? (
+                                        <div className="rounded-soft border border-brand-500/40 bg-brand-50 dark:bg-brand-950/40 px-3 py-2 text-center text-sm font-semibold text-brand-700 dark:text-brand-300">
+                                            {t('pricing.current_plan', { defaultValue: 'Current Plan' })}
+                                        </div>
                                     ) : isFree ? (
-                                        <p className="text-sm text-neutral-500 dark:text-neutral-400 text-center">{t('pricing.free_no_payment')}</p>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="w-full"
+                                            disabled={loadingGateway !== null}
+                                            onClick={() => handleActivateFree(plan.id)}
+                                        >
+                                            {loadingGateway === `${plan.id}-free` ? t('pricing.redirecting') : t('pricing.get_started_free')}
+                                        </Button>
                                     ) : configuredGateways.length === 0 ? (
                                         <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-soft px-3 py-2 text-center">
                                             {t('pricing.no_gateway')}

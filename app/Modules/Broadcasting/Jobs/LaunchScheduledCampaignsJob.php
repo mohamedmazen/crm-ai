@@ -2,6 +2,7 @@
 
 namespace App\Modules\Broadcasting\Jobs;
 
+use App\Models\Workspace;
 use App\Modules\Broadcasting\Models\Campaign;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -18,6 +19,12 @@ class LaunchScheduledCampaignsJob implements ShouldQueue
             ->whereNotNull('schedule_at')
             ->where('schedule_at', '<=', now())
             ->get()
-            ->each(fn (Campaign $c) => LaunchCampaignJob::dispatch($c->id)->onQueue('broadcast'));
+            ->each(function (Campaign $c): void {
+                if (Workspace::isSubscriptionExpired((int) $c->workspace_id)) {
+                    return;
+                }
+
+                LaunchCampaignJob::dispatch($c->id)->onQueue('broadcast');
+            });
     }
 }

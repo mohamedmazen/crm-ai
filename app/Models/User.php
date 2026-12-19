@@ -229,6 +229,23 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->activeSubscription?->plan;
     }
 
+    /**
+     * Whether this user's workspace/account had a subscription that has ended
+     * with no active replacement plan.
+     */
+    public function hasExpiredSubscription(): bool
+    {
+        if ($this->client_id && $this->client) {
+            return $this->client->hasExpiredSubscription();
+        }
+
+        if ($this->effectivePlan() !== null) {
+            return false;
+        }
+
+        return $this->subscriptions()->exists();
+    }
+
     // -------------------------------------------------------------------------
     // Role / status helpers
     // -------------------------------------------------------------------------

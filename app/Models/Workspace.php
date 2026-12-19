@@ -59,4 +59,19 @@ class Workspace extends Model
 
         return $this->members()->where('user_id', $user->id)->exists();
     }
+
+    /**
+     * Whether the workspace's owning client has an expired subscription and
+     * should have automated/background services paused.
+     */
+    public static function isSubscriptionExpired(?int $workspaceId): bool
+    {
+        if (! $workspaceId) {
+            return false;
+        }
+
+        $workspace = self::with('client')->find($workspaceId);
+
+        return (bool) $workspace?->client?->hasExpiredSubscription();
+    }
 }

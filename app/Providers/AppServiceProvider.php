@@ -41,6 +41,7 @@ use App\Listeners\SendTrialEndingNotification;
 use App\Listeners\SendWelcomeNotification;
 use App\Listeners\StopSequencesOnReply;
 use App\Listeners\StopSequencesOnWon;
+use App\Listeners\SupersedePreviousSubscriptions;
 use App\Models\Workspace;
 use App\Modules\Shared\Services\ChannelManager;
 use App\Services\Billing\BillingGatewayRegistry;
@@ -126,6 +127,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(LeadAssigned::class, SendLeadAssignedNotification::class);
 
         // ── Subscription & billing notifications ────────────────────────────
+        Event::listen(SubscriptionStarted::class, SupersedePreviousSubscriptions::class);
         Event::listen(SubscriptionStarted::class, SendSubscriptionStartedNotification::class);
         Event::listen(SubscriptionCancelled::class, SendSubscriptionCancelledNotification::class);
         Event::listen(SubscriptionRenewed::class, SendSubscriptionRenewedNotification::class);

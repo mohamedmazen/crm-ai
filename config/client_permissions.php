@@ -216,6 +216,7 @@ return [
         'client.settings.notifications',
         'client.workspaces.switch',
         'client.subscription.invoice',
+        'client.subscription.expired',
     ],
 
     /*

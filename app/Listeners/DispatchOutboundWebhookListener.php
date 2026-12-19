@@ -19,7 +19,7 @@ class DispatchOutboundWebhookListener
     {
         $contact = $event->contact;
         $user = User::where('workspace_id', $contact->workspace_id)->first();
-        if (! $user) {
+        if (! $user || $user->hasExpiredSubscription()) {
             return;
         }
 
@@ -44,7 +44,7 @@ class DispatchOutboundWebhookListener
         }
 
         $user = User::where('workspace_id', $conversation->workspace_id)->first();
-        if (! $user) {
+        if (! $user || $user->hasExpiredSubscription()) {
             return;
         }
 
@@ -65,7 +65,7 @@ class DispatchOutboundWebhookListener
     {
         $campaign = $event->campaign;
         $user = User::where('workspace_id', $campaign->workspace_id)->first();
-        if (! $user) {
+        if (! $user || $user->hasExpiredSubscription()) {
             return;
         }
 

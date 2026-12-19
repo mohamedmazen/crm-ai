@@ -34,6 +34,21 @@ class EnforceLimit
             return $next($request);
         }
 
+        if ($user->hasExpiredSubscription()) {
+            $message = __('Your subscription has expired. Please renew or upgrade your plan to continue.');
+
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'error' => $message,
+                    'subscription_expired' => true,
+                    'upgrade_required' => true,
+                    'key' => $limitKey,
+                ], 402);
+            }
+
+            return redirect()->route('client.subscription.expired');
+        }
+
         $plan = $user->effectivePlan();
         $limit = $plan?->limitValue($limitKey);
 

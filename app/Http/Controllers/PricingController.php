@@ -109,6 +109,7 @@ class PricingController extends Controller
             'plans' => $plans,
             'gateways' => $this->gateways->listForFrontend($displayCurrency),
             'is_authenticated' => (bool) $user,
+            'current_plan_id' => $user instanceof User ? $user->effectivePlan()?->id : null,
             'register_url' => route('register'),
             'checkout_url' => route('client.checkout.store'),
             'currency' => $displayCurrency,

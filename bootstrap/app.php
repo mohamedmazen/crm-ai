@@ -6,6 +6,7 @@ use App\Http\Controllers\LicenseController;
 use App\Http\Middleware\BroadcastingAuthDebug;
 use App\Http\Middleware\CheckApiAbility;
 use App\Http\Middleware\EnforceLimit;
+use App\Http\Middleware\EnsureActiveSubscription;
 use App\Http\Middleware\EnsureAdminRole;
 use App\Http\Middleware\EnsureClientPermission;
 use App\Http\Middleware\EnsureClientScope;
@@ -57,13 +58,13 @@ return Application::configure(basePath: dirname(__DIR__))
             Route::middleware(['web'])
                 ->group(base_path('routes/webhooks.php'));
 
-            Route::middleware(['web', 'auth', 'role:client', 'client.scope', 'client.permission', 'readonly.viewer', 'demo'])
+            Route::middleware(['web', 'auth', 'role:client', 'client.scope', 'client.permission', 'subscription.active', 'readonly.viewer', 'demo'])
                 ->prefix('app')
                 ->name('client.')
                 ->group(base_path('routes/client.php'));
 
             // Reports & CSV exports
-            Route::middleware(['auth', 'role:client', 'client.scope', 'client.permission'])
+            Route::middleware(['auth', 'role:client', 'client.scope', 'client.permission', 'subscription.active'])
                 ->group(base_path('routes/reports.php'));
 
             // Admin sign-in is unified onto the main /login page (the
@@ -126,6 +127,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'licensed' => EnsureLicensed::class,
             'limit' => EnforceLimit::class,
             'feature' => RequireFeature::class,
+            'subscription.active' => EnsureActiveSubscription::class,
             'api.ability' => CheckApiAbility::class,
         ]);
         // Shared middleware stack for all client module routes (mirrors routes/client.php).
@@ -135,6 +137,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role:client',
             EnsureClientScope::class,
             EnsureClientPermission::class,
+            EnsureActiveSubscription::class,
             RestrictViewerWrites::class,
             EnsureNotDemoMode::class,
         ]);

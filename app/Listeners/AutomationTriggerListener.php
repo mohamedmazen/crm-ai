@@ -14,6 +14,7 @@ use App\Events\LeadQualified;
 use App\Events\LeadScoreChanged;
 use App\Events\LeadStageChanged;
 use App\Events\MessageReceived;
+use App\Models\Workspace;
 use App\Modules\Automation\Jobs\ExecuteAutomationRunJob;
 use App\Modules\Automation\Models\Automation;
 use App\Modules\Automation\Models\AutomationRun;
@@ -36,7 +37,7 @@ class AutomationTriggerListener
 
         $contactId = $message->conversation?->contact_id;
         $workspaceId = $message->conversation?->workspace_id;
-        if (! $contactId || ! $workspaceId) {
+        if (! $contactId || ! $workspaceId || Workspace::isSubscriptionExpired((int) $workspaceId)) {
             return;
         }
 
@@ -194,7 +195,7 @@ class AutomationTriggerListener
             ->where('trigger_type', 'webhook')
             ->first();
 
-        if (! $automation) {
+        if (! $automation || Workspace::isSubscriptionExpired((int) $automation->workspace_id)) {
             return;
         }
 
@@ -223,6 +224,10 @@ class AutomationTriggerListener
 
     private function fire(string $triggerType, int $workspaceId, int $contactId, array $context = []): void
     {
+        if (Workspace::isSubscriptionExpired($workspaceId)) {
+            return;
+        }
+
         Automation::where('workspace_id', $workspaceId)
             ->where('status', 'active')
             ->where('trigger_type', $triggerType)
@@ -235,6 +240,10 @@ class AutomationTriggerListener
      */
     private function fireWithConfig(string $triggerType, int $workspaceId, int $contactId, array $context, string $messageBody = '', array $excludeAutomationIds = []): void
     {
+        if (Workspace::isSubscriptionExpired($workspaceId)) {
+            return;
+        }
+
         $automations = Automation::where('workspace_id', $workspaceId)
             ->where('status', 'active')
             ->where('trigger_type', $triggerType)

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Broadcasting\Jobs;
 
+use App\Models\Workspace;
 use App\Modules\Broadcasting\Models\Campaign;
 use App\Modules\Broadcasting\Models\CampaignRecipient;
 use App\Modules\Shared\Models\Contact;
@@ -29,6 +30,17 @@ class LaunchCampaignJob implements ShouldQueue
     {
         $campaign = Campaign::find($this->campaignId);
         if (! $campaign || $campaign->status !== 'queued') {
+            return;
+        }
+
+        if (Workspace::isSubscriptionExpired((int) $campaign->workspace_id)) {
+            $campaign->update([
+                'status' => 'failed',
+                'totals_json' => array_merge($campaign->totals_json ?? [], [
+                    'failed_reason' => 'Workspace subscription has expired.',
+                ]),
+            ]);
+
             return;
         }
 

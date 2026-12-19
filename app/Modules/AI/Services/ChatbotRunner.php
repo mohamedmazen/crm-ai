@@ -2,6 +2,7 @@
 
 namespace App\Modules\AI\Services;
 
+use App\Models\Workspace;
 use App\Modules\AI\Models\AiChatbot;
 use App\Modules\AI\Models\AiKbChunk;
 use App\Modules\AI\Models\AiKnowledgeBase;
@@ -26,6 +27,10 @@ class ChatbotRunner
         $conversation = $inboundMessage->conversation;
         $body = $inboundMessage->body ?? '';
         $workspaceId = $conversation->workspace_id;
+
+        if (Workspace::isSubscriptionExpired((int) $workspaceId)) {
+            return null;
+        }
 
         $knowledgeBases = $bot->resolvedKnowledgeBases();
 

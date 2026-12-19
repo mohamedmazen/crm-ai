@@ -193,21 +193,19 @@ export default function SubscriptionShow({ subscription, canCancel, canUpgrade, 
                                     <button
                                         type="button"
                                         onClick={() => setShowChangePlan(true)}
-                                        className="inline-flex items-center gap-2 rounded-soft bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 shadow-soft transition-all duration-150"
+                                        className="inline-flex items-center gap-2 rounded-soft bg-brand-600 px-4 py-2 text-sm font-medium text-on-brand hover:bg-brand-700 shadow-soft transition-all duration-150"
                                     >
                                         <RefreshCw className="h-4 w-4" />
                                         {t('client.change_plan') || 'Change Plan'}
                                     </button>
                                 )}
-                                {canUpgrade && !subscription.managed_by_admin && (
-                                    <Link
-                                        href={route('client.pricing')}
-                                        className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
-                                    >
-                                        {t('client.view_plans') || 'View all plans'}
-                                        <ArrowRightCircle className="h-4 w-4" />
-                                    </Link>
-                                )}
+                                <Link
+                                    href={route('client.pricing')}
+                                    className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 dark:border-neutral-600 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+                                >
+                                    {t('client.view_plans') || 'View all plans'}
+                                    <ArrowRightCircle className="h-4 w-4 rtl:rotate-180" />
+                                </Link>
                                 {canCancel && (
                                     <button
                                         type="button"
