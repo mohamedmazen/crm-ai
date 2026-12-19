@@ -1295,6 +1295,7 @@
         "edit_user": "تعديل المستخدم",
         "delete_user": "حذف المستخدم",
         "assign_plan": "تعيين خطة للعميل",
+        "plan_admin_only": "للأدمن فقط",
         "edit_client_title": "تعديل العميل",
         "manage_users_title": "إدارة مستخدمي العميل",
         "assign_plan_title": "تعيين خطة",

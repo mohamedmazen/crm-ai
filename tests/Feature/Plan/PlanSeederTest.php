@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Plan;
 
+use App\Models\Client;
+use App\Models\ClientSubscription;
 use App\Models\Plan;
 use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,5 +77,65 @@ class PlanSeederTest extends TestCase
         foreach (['custom_fields', 'forms', 'form_submissions', 'sequences'] as $feature) {
             $this->assertNull($business->featureLimit($feature));
         }
+    }
+
+    public function test_unlimited_plan_is_hidden_from_public_and_unlocks_everything_without_caps(): void
+    {
+        $unlimited = Plan::where('slug', 'unlimited')->firstOrFail();
+
+        $this->assertFalse($unlimited->enabled);
+        $this->assertTrue($unlimited->isFree());
+        $this->assertSame(60, $unlimited->trial_days);
+        $this->assertTrue($unlimited->white_label_enabled);
+
+        foreach (array_keys(config('features.labels')) as $feature) {
+            $this->assertTrue($unlimited->hasFeature($feature), "Unlimited should include {$feature}.");
+            $this->assertNull($unlimited->featureLimit($feature), "Unlimited should have no cap on {$feature}.");
+        }
+
+        foreach (array_keys($unlimited->limits ?? []) as $limitKey) {
+            $this->assertNull($unlimited->limitValue($limitKey), "Unlimited should have null limit for {$limitKey}.");
+        }
+
+        $publicPlans = Plan::where('enabled', true)->pluck('slug')->all();
+        $this->assertNotContains('unlimited', $publicPlans);
+
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.clients.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('plans', fn ($plans) => collect($plans)->contains('slug', 'unlimited'))
+            );
+    }
+
+    public function test_assigning_unlimited_plan_expires_automatically_after_60_days(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $client = Client::create(['name' => 'Evaluation Co', 'status' => Client::STATUS_ACTIVE]);
+        $unlimited = Plan::where('slug', 'unlimited')->firstOrFail();
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.clients.assign-plan', $client), [
+                'plan_id' => $unlimited->id,
+                'billing_cycle' => 'monthly',
+            ])
+            ->assertRedirect();
+
+        $sub = $client->clientSubscriptions()->latest('id')->firstOrFail();
+        $this->assertNotNull($sub->ends_at);
+        $this->assertTrue($sub->isActive());
+        $this->assertEqualsWithDelta(60, $sub->starts_at->diffInDays($sub->ends_at), 1);
+        $this->assertSame('unlimited', $client->fresh()->effectivePlan()?->slug);
+
+        // Once 60 days elapse, activeSubscription/effectivePlan stop granting access immediately
+        $sub->update(['ends_at' => now()->subMinute()]);
+        $client->unsetRelation('activeSubscription');
+        $this->assertFalse($sub->fresh()->isActive());
+        $this->assertNull($client->fresh()->effectivePlan());
+
+        // Hourly expire command marks the elapsed ClientSubscription as expired
+        $this->artisan('billing:expire-trials')->assertSuccessful();
+        $this->assertSame(ClientSubscription::STATUS_EXPIRED, $sub->fresh()->status);
     }
 }

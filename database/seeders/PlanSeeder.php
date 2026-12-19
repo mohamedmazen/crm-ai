@@ -362,6 +362,35 @@ class PlanSeeder extends Seeder
                 'featured' => true,
                 'popular' => false,
             ],
+            // Internal admin-assigned plan with zero caps and every feature
+            // unlocked (e.g. evaluation/VIP workspaces). Hidden from public
+            // pricing & self-serve checkout (`enabled = false`); assignable
+            // only from the admin panel.
+            [
+                'name' => 'Unlimited',
+                'slug' => 'unlimited',
+                'description' => '60 days (2 months) of unlimited access to every feature and resource (admin-assigned).',
+                'currency_code' => 'USD',
+                'price_cents' => 0,
+                'interval' => 'month',
+                'monthly_price_cents' => 0,
+                'yearly_price_cents' => 0,
+                'trial_days' => 60,
+                'features' => [
+                    '60 days (2 months) unlimited evaluation',
+                    'Unlimited users, contacts & storage',
+                    'Unlimited WhatsApp, SMS, email & campaigns',
+                    'Unlimited AI tokens, chatbots & automations',
+                    'Every feature & white-label unlocked',
+                ],
+                'limits' => array_fill_keys(array_keys($businessLimits), null),
+                'white_label_enabled' => true,
+                'feature_flags' => $trialFeatureFlags,
+                'sort_order' => 5,
+                'enabled' => false,
+                'featured' => false,
+                'popular' => false,
+            ],
         ];
 
         foreach ($plans as $row) {

@@ -50,10 +50,14 @@ class SubscriptionController extends Controller
         return Inertia::render('Admin/Subscriptions/Index', [
             'subscriptions' => $subscriptions,
             'filters' => $request->only(['status', 'gateway']),
-            'plans' => Plan::where('enabled', true)
-                ->orderBy('sort_order')
-                ->get(['id', 'name'])
-                ->map(fn (Plan $p) => ['id' => $p->id, 'name' => $p->name]),
+            'plans' => Plan::orderBy('sort_order')
+                ->orderBy('id')
+                ->get(['id', 'name', 'enabled'])
+                ->map(fn (Plan $p) => [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'enabled' => (bool) $p->enabled,
+                ]),
         ]);
     }
 
@@ -103,13 +107,17 @@ class SubscriptionController extends Controller
             ->whereIn('status', ['active', 'trialing'])
             ->update(['status' => 'canceled', 'ends_at' => now()]);
 
+        $startsAt = isset($validated['starts_at']) ? \Illuminate\Support\Carbon::parse($validated['starts_at']) : now();
+        $endsAt = $validated['ends_at']
+            ?? (($plan->isFree() && (int) $plan->trial_days > 0) ? $startsAt->copy()->addDays((int) $plan->trial_days) : null);
+
         $subscription = Subscription::create([
             'user_id' => $user->id,
             'plan_id' => $plan->id,
             'billing_cycle' => $validated['billing_cycle'],
             'status' => $validated['status'],
-            'starts_at' => $validated['starts_at'] ?? now(),
-            'ends_at' => $validated['ends_at'] ?? null,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
             'gateway' => 'manual',
             'gateway_subscription_id' => null,
             'trial_ends_at' => $validated['status'] === 'trialing' ? $validated['trial_ends_at'] : null,

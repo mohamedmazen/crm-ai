@@ -1328,6 +1328,7 @@
         "edit_user": "Edit User",
         "delete_user": "Delete User",
         "assign_plan": "Assign Plan to Client",
+        "plan_admin_only": "Admin only",
         "edit_client_title": "Edit client",
         "manage_users_title": "Manage client users",
         "assign_plan_title": "Assign plan",

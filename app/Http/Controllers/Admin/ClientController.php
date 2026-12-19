@@ -60,11 +60,16 @@ class ClientController extends Controller
                 'currency_position' => $c->currency_position,
                 'subdomain' => $c->subdomain,
                 'custom_domain' => $c->custom_domain,
-                'subscription' => $plan ? ['name' => $plan->name] : null,
+                'subscription' => $plan ? [
+                    'name' => $plan->name,
+                    'ends_at' => $c->activeSubscription?->ends_at?->toIso8601String(),
+                ] : null,
             ];
         });
 
-        $plans = Plan::where('enabled', true)->orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'slug', 'currency_code', 'monthly_price_cents', 'yearly_price_cents']);
+        // Include hidden/internal plans (e.g. Unlimited, Free Trial) so admins
+        // can assign them manually while keeping them off public /pricing.
+        $plans = Plan::orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'slug', 'currency_code', 'monthly_price_cents', 'yearly_price_cents', 'trial_days', 'enabled']);
 
         return Inertia::render('Admin/Clients/Index', [
             'clients' => $clients,
@@ -75,6 +80,8 @@ class ClientController extends Controller
                 'currency_code' => $p->currency_code,
                 'monthly_price_cents' => $p->monthly_price_cents,
                 'yearly_price_cents' => $p->yearly_price_cents,
+                'trial_days' => (int) ($p->trial_days ?? 0),
+                'enabled' => (bool) $p->enabled,
             ]),
             'filters' => $request->only(['search']),
             'tenantBaseDomain' => config('tenancy.base_domain'),
@@ -288,10 +295,16 @@ class ClientController extends Controller
         $plan = Plan::findOrFail($validated['plan_id']);
         $client->clientSubscriptions()->where('status', ClientSubscription::STATUS_ACTIVE)->update(['status' => ClientSubscription::STATUS_CANCELLED, 'ends_at' => now()]);
 
+        $startsAt = now();
+        $endsAt = ($plan->isFree() && (int) $plan->trial_days > 0)
+            ? $startsAt->copy()->addDays((int) $plan->trial_days)
+            : null;
+
         $sub = $client->clientSubscriptions()->create([
             'plan_id' => $plan->id,
             'billing_cycle' => $validated['billing_cycle'],
-            'starts_at' => now(),
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
             'status' => ClientSubscription::STATUS_ACTIVE,
             'assigned_by_admin_id' => $request->user('admin')->id,
         ]);
@@ -300,6 +313,7 @@ class ClientController extends Controller
             'plan_id' => $plan->id,
             'plan_name' => $plan->name,
             'billing_cycle' => $validated['billing_cycle'],
+            'ends_at' => $endsAt?->toIso8601String(),
         ]);
 
         if ($request->wantsJson()) {

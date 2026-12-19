@@ -128,7 +128,11 @@ function CreateSubscriptionModal({ show, onClose, plans }) {
                                 onChange={e => setData('plan_id', e.target.value)}
                                 className="w-full rounded-lg border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-700 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                             >
-                                {plans.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                {plans.map(p => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.enabled === false ? `${p.name} (${t('admin.plan_admin_only', { defaultValue: 'Admin only' })})` : p.name}
+                                    </option>
+                                ))}
                             </select>
                             {errors.plan_id && <p className="text-coral-600 dark:text-coral-400 text-xs mt-1">{errors.plan_id}</p>}
                         </div>

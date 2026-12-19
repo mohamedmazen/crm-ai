@@ -344,7 +344,16 @@ export default function AdminClientsIndex({ clients, plans = [], filters = {}, t
         {
             key: 'subscription',
             header: t('admin.col_subscription'),
-            render: (c) => <span className="text-neutral-900 dark:text-neutral-100">{c.subscription?.name ?? t('admin.no_plan')}</span>,
+            render: (c) => (
+                <div className="text-neutral-900 dark:text-neutral-100">
+                    <span>{c.subscription?.name ?? t('admin.no_plan')}</span>
+                    {c.subscription?.ends_at && (
+                        <span className="block text-xs text-neutral-500 dark:text-neutral-400">
+                            {new Date(c.subscription.ends_at).toLocaleDateString()}
+                        </span>
+                    )}
+                </div>
+            ),
         },
         {
             key: 'actions',
@@ -818,7 +827,19 @@ export default function AdminClientsIndex({ clients, plans = [], filters = {}, t
                                                 onChange={() => setAssignPlanId(p.id)}
                                                 className="sr-only"
                                             />
-                                            <span className="font-medium">{p.name}</span>
+                                            <span className="flex flex-wrap items-center gap-2 font-medium">
+                                                <span>{p.name}</span>
+                                                {p.enabled === false && (
+                                                    <span className="rounded-full bg-neutral-200 dark:bg-neutral-700 px-2 py-0.5 text-2xs font-semibold text-neutral-700 dark:text-neutral-200">
+                                                        {t('admin.plan_admin_only', { defaultValue: 'Admin only' })}
+                                                    </span>
+                                                )}
+                                                {p.trial_days > 0 && (p.monthly_price_cents ?? 0) === 0 && (
+                                                    <span className="rounded-full bg-brand-500/15 px-2 py-0.5 text-2xs font-semibold text-brand-700 dark:text-brand-300">
+                                                        {p.trial_days}d
+                                                    </span>
+                                                )}
+                                            </span>
                                             <span className="text-sm text-neutral-500 dark:text-neutral-400">
                                                 Monthly: {p.currency_code ?? 'USD'} {((p.monthly_price_cents ?? 0) / 100).toFixed(2)} · Yearly: {p.currency_code ?? 'USD'} {((p.yearly_price_cents ?? 0) / 100).toFixed(2)}
                                             </span>

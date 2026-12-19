@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Events\SubscriptionExpired;
+use App\Models\ClientSubscription;
 use App\Models\Subscription;
 use App\Services\Billing\BillingGatewayRegistry;
 use Illuminate\Console\Command;
@@ -55,7 +56,13 @@ class ExpireTrialsCommand extends Command
             }
         }
 
-        $this->info("Expired {$count} trial subscription(s).");
+        $expiredClientSubs = ClientSubscription::query()
+            ->where('status', ClientSubscription::STATUS_ACTIVE)
+            ->whereNotNull('ends_at')
+            ->where('ends_at', '<=', now())
+            ->update(['status' => ClientSubscription::STATUS_EXPIRED]);
+
+        $this->info("Expired {$count} trial subscription(s) and {$expiredClientSubs} client subscription(s).");
 
         return self::SUCCESS;
     }
