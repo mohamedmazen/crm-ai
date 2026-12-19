@@ -85,4 +85,41 @@ class SecureHeadersTest extends TestCase
         $this->assertNull(SecureHeaders::devServerOrigin('http://[::1]:5173'));
         $this->assertNull(SecureHeaders::devServerOrigin('not a url'));
     }
+
+    #[Test]
+    public function production_csp_allows_configured_reverb_websocket_origin_with_custom_port(): void
+    {
+        config([
+            'app.env' => 'production',
+            'broadcasting.default' => 'reverb',
+            'broadcasting.connections.reverb.key' => 'test-reverb-key',
+            'broadcasting.connections.reverb.options.host' => 'crm.business-os.tech',
+            'broadcasting.connections.reverb.options.port' => 8083,
+            'broadcasting.connections.reverb.options.scheme' => 'https',
+        ]);
+
+        $csp = (string) $this->get('https://crm.business-os.tech/login')
+            ->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString('wss://crm.business-os.tech:8083', $csp);
+        $this->assertStringNotContainsString(' ws: ', $csp);
+        $this->assertStringNotContainsString(' wss: ', $csp);
+    }
+
+    #[Test]
+    public function production_csp_allows_configured_pusher_websocket_origin(): void
+    {
+        config([
+            'app.env' => 'production',
+            'broadcasting.default' => 'pusher',
+            'broadcasting.connections.reverb.key' => null,
+            'broadcasting.connections.pusher.options.cluster' => 'eu',
+        ]);
+
+        $csp = (string) $this->get('https://crm.business-os.tech/login')
+            ->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString('wss://ws-eu.pusher.com', $csp);
+        $this->assertStringContainsString('https://sockjs-eu.pusher.com', $csp);
+    }
 }

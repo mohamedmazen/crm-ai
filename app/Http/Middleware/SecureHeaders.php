@@ -193,6 +193,9 @@ class SecureHeaders
         if ($url) {
             $sources[] = parse_url($url, PHP_URL_HOST) ?: $url;
         }
+        foreach ($this->broadcastingConnectSources() as $source) {
+            $sources[] = $source;
+        }
         if (filled(config('services.onesignal.app_id'))) {
             $sources[] = 'https://onesignal.com';
             $sources[] = 'https://*.onesignal.com';
@@ -208,6 +211,55 @@ class SecureHeaders
         }
 
         return $sources === [] ? '' : ' '.implode(' ', array_unique($sources));
+    }
+
+    /**
+     * Exact WebSocket/realtime origins required by Laravel Echo (Reverb or Pusher)
+     * so production CSP permits real-time connections without opening wildcard `wss:`.
+     *
+     * @return list<string>
+     */
+    private function broadcastingConnectSources(): array
+    {
+        $driver = config('broadcasting.default');
+
+        if ($driver === 'pusher') {
+            $cluster = (string) (config('broadcasting.connections.pusher.options.cluster') ?: 'mt1');
+            if (preg_match('/^[a-z0-9-]+$/i', $cluster) === 1) {
+                return [
+                    "wss://ws-{$cluster}.pusher.com",
+                    "https://sockjs-{$cluster}.pusher.com",
+                ];
+            }
+
+            return [];
+        }
+
+        $reverbActive = $driver === 'reverb'
+            || (in_array($driver, [null, '', 'log', 'null'], true) && filled(config('broadcasting.connections.reverb.key')));
+
+        if ($reverbActive) {
+            $rawHost = trim((string) config('broadcasting.connections.reverb.options.host', ''));
+            $host = str_contains($rawHost, '://') ? (string) parse_url($rawHost, PHP_URL_HOST) : $rawHost;
+
+            if ($host !== '' && preg_match('/^[a-z0-9.-]+$/i', $host) === 1) {
+                $scheme = strtolower((string) config('broadcasting.connections.reverb.options.scheme', 'https'));
+                $port = (int) (config('broadcasting.connections.reverb.options.port') ?: ($scheme === 'https' ? 443 : 8080));
+                $wsScheme = $scheme === 'https' ? 'wss' : 'ws';
+
+                $isDefaultPort = ($wsScheme === 'wss' && $port === 443) || ($wsScheme === 'ws' && $port === 80);
+
+                $sources = [$isDefaultPort ? "{$wsScheme}://{$host}" : "{$wsScheme}://{$host}:{$port}"];
+                if (! $isDefaultPort) {
+                    // Some reverse proxies strip the explicit port when proxying WSS on 443.
+                    $sources[] = "{$wsScheme}://{$host}";
+                }
+
+                return $sources;
+            }
+        }
+
+        return [];
     }
 
     /** Allow Meta Login / Embedded Signup dialogs in iframes when the Meta App is configured. */
