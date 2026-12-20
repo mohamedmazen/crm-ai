@@ -263,6 +263,75 @@ class LeadBulkActionsAndImportExportTest extends TestCase
     }
 
     #[Test]
+    public function import_recognizes_phone_e164_parenthetical_and_arabic_headers(): void
+    {
+        [$user, $workspace] = $this->actor();
+
+        $csvContent = "Name,Phone (E.164),Contact list,Segment (static segment name, optional)\n"
+            ."Dr. Mohamed Hamed Mohamed,01019396460,,\n"
+            ."Dr. Esraa Safwat Abdelrhman,01000496350,,\n";
+
+        $file = UploadedFile::fake()->createWithContent('contacts_template.csv', $csvContent);
+
+        $this->actingAs($user)
+            ->post(route('client.leads.import'), ['file' => $file])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('leads', [
+            'workspace_id' => $workspace->id,
+            'name' => 'Dr. Mohamed Hamed Mohamed',
+            'phone' => '01019396460',
+        ]);
+
+        $this->assertDatabaseHas('leads', [
+            'workspace_id' => $workspace->id,
+            'name' => 'Dr. Esraa Safwat Abdelrhman',
+            'phone' => '01000496350',
+        ]);
+
+        $arabicCsv = "الاسم,رقم الهاتف\n"
+            ."د. أحمد علي,01110071828\n";
+
+        $arabicFile = UploadedFile::fake()->createWithContent('arabic.csv', $arabicCsv);
+
+        $this->actingAs($user)
+            ->post(route('client.leads.import'), ['file' => $arabicFile])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('leads', [
+            'workspace_id' => $workspace->id,
+            'name' => 'د. أحمد علي',
+            'phone' => '01110071828',
+        ]);
+    }
+
+    #[Test]
+    public function reimporting_csv_backfills_missing_phone_on_existing_same_name_lead(): void
+    {
+        [$user, $workspace] = $this->actor();
+
+        $existing = Lead::factory()->create([
+            'workspace_id' => $workspace->id,
+            'name' => 'Dr. Amr Medhat Abdelaal',
+            'phone' => null,
+            'email' => null,
+        ]);
+
+        $csvContent = "Name,Phone (E.164)\n"
+            ."Dr. Amr Medhat Abdelaal,01012345678\n";
+
+        $file = UploadedFile::fake()->createWithContent('backfill.csv', $csvContent);
+
+        $this->actingAs($user)
+            ->post(route('client.leads.import'), ['file' => $file])
+            ->assertRedirect();
+
+        $this->assertSame('01012345678', $existing->fresh()->phone);
+        $this->assertSame(1, Lead::where('workspace_id', $workspace->id)->where('name', 'Dr. Amr Medhat Abdelaal')->count());
+    }
+
+    #[Test]
     public function import_and_export_routes_are_feature_gated(): void
     {
         ['user' => $user] = $this->createWorkspaceContext();

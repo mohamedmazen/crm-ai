@@ -49,8 +49,7 @@ class LeadImportController extends Controller
 
         while (($line = fgetcsv($handle, null, $delimiter)) !== false && count($rows) < $limit) {
             if ($rawHeaders === null) {
-                $line[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $line[0]);
-                $rawHeaders = array_map(fn ($h) => str_replace([' ', '-'], '_', strtolower(trim((string) $h))), $line);
+                $rawHeaders = array_map(fn ($h) => $this->normalizeHeader((string) $h), $line);
 
                 continue;
             }
@@ -90,13 +89,20 @@ class LeadImportController extends Controller
                 continue;
             }
 
-            // Deduplication by phone or email in this workspace
+            // Deduplication by phone or email in this workspace; also backfill
+            // an existing same-name lead whose phone was previously missing.
             $existing = null;
             if (! empty($mapped['phone'])) {
                 $existing = Lead::where('workspace_id', $wid)->where('phone', $mapped['phone'])->first();
             }
             if (! $existing && ! empty($mapped['email'])) {
                 $existing = Lead::where('workspace_id', $wid)->where('email', $mapped['email'])->first();
+            }
+            if (! $existing && ! empty($mapped['name']) && ! empty($mapped['phone'])) {
+                $existing = Lead::where('workspace_id', $wid)
+                    ->where('name', $mapped['name'])
+                    ->whereNull('phone')
+                    ->first();
             }
 
             if ($existing) {
@@ -154,27 +160,73 @@ class LeadImportController extends Controller
         ]));
     }
 
+    /**
+     * Normalise a CSV header by removing UTF-8 BOM and parenthetical hints
+     * (e.g. "Phone (E.164)" -> "phone", "Segment (optional)" -> "segment") so
+     * Contacts templates and Arabic headers map cleanly.
+     */
+    private function normalizeHeader(string $header): string
+    {
+        $header = preg_replace('/^\xEF\xBB\xBF/', '', $header) ?? $header;
+        $header = preg_replace('/\s*\([^)]*\)/u', '', $header) ?? $header;
+        $header = mb_strtolower(trim($header), 'UTF-8');
+        $header = preg_replace('/[\s\-\/.]+/u', '_', $header) ?? $header;
+
+        return trim($header, '_');
+    }
+
     private function mapRow(array $row): array
     {
-        $get = function (array $aliases) use ($row) {
+        $get = function (array $aliases, array $prefixes = []) use ($row): ?string {
             foreach ($aliases as $alias) {
                 if (isset($row[$alias]) && trim((string) $row[$alias]) !== '') {
                     return trim((string) $row[$alias]);
                 }
             }
 
+            foreach ($prefixes as $prefix) {
+                foreach ($row as $key => $value) {
+                    if (str_starts_with((string) $key, $prefix) && trim((string) $value) !== '') {
+                        return trim((string) $value);
+                    }
+                }
+            }
+
             return null;
         };
 
+        $rawPhone = $get(
+            [
+                'phone', 'phone_e164', 'phone_e_164', 'mobile', 'mobile_number',
+                'telephone', 'tel', 'phone_number', 'cell', 'whatsapp',
+                'whatsapp_number', 'contact_number',
+                'الهاتف', 'رقم_الهاتف', 'الموبايل', 'رقم_الموبايل',
+                'الجوال', 'رقم_الجوال', 'التليفون', 'رقم_التليفون', 'واتساب', 'رقم_الواتساب',
+            ],
+            ['phone_', 'mobile_', 'tel_', 'whatsapp_']
+        );
+
+        // Strip invisible Unicode directional/zero-width marks often copied from WhatsApp/Excel.
+        $phone = $rawPhone !== null
+            ? trim((string) preg_replace('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{FEFF}]/u', '', $rawPhone))
+            : null;
+        if ($phone === '') {
+            $phone = null;
+        }
+
         return [
-            'name' => $get(['name', 'full_name', 'business_name', 'company', 'lead_name', 'title']),
-            'phone' => $get(['phone', 'mobile', 'telephone', 'tel', 'phone_number', 'cell']),
-            'email' => $get(['email', 'e-mail', 'email_address']),
-            'category' => $get(['category', 'industry', 'type']),
-            'website' => $get(['website', 'url', 'site']),
-            'address' => $get(['address', 'location', 'street']),
-            'city' => $get(['city', 'town']),
-            'country' => $get(['country']),
+            'name' => $get([
+                'name', 'full_name', 'business_name', 'business', 'company',
+                'lead_name', 'contact_name', 'title',
+                'الاسم', 'الاسم_بالكامل', 'اسم_العميل', 'الشركة',
+            ]),
+            'phone' => $phone,
+            'email' => $get(['email', 'e_mail', 'email_address', 'البريد', 'البريد_الإلكتروني']),
+            'category' => $get(['category', 'industry', 'type', 'التصنيف', 'المجال']),
+            'website' => $get(['website', 'url', 'site', 'الموقع']),
+            'address' => $get(['address', 'location', 'street', 'العنوان']),
+            'city' => $get(['city', 'town', 'المدينة']),
+            'country' => $get(['country', 'الدولة', 'البلد']),
             'deal_value' => is_numeric($get(['deal_value', 'value', 'amount'])) ? (float) $get(['deal_value', 'value', 'amount']) : null,
         ];
     }
