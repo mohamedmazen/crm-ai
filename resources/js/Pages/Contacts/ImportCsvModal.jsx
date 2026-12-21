@@ -17,38 +17,55 @@ const TARGET_FIELDS = [
 
 // Mirrors ContactService::IMPORT_FIELD_ALIASES for header auto-detection.
 const FIELD_ALIASES = {
-    first_name: ['first_name', 'firstname', 'first', 'fname', 'given_name'],
-    last_name: ['last_name', 'lastname', 'last', 'lname', 'surname', 'family_name'],
-    name: ['name', 'full_name', 'contact_name', 'contact'],
-    phone_e164: ['phone_e164', 'phone', 'phone_number', 'mobile', 'mobile_number', 'whatsapp', 'whatsapp_number', 'tel', 'telephone', 'msisdn', 'number'],
-    email: ['email', 'email_address', 'e_mail', 'mail'],
-    country: ['country', 'country_code'],
-    language: ['language', 'lang', 'locale'],
-    tags: ['tags', 'tag', 'labels', 'label'],
+    first_name: ['first_name', 'firstname', 'first', 'fname', 'given_name', 'الاسم_الأول', 'الاسم_الاول'],
+    last_name: ['last_name', 'lastname', 'last', 'lname', 'surname', 'family_name', 'الاسم_الأخير', 'الاسم_الاخير', 'اسم_العائلة'],
+    name: ['name', 'full_name', 'contact_name', 'contact', 'الاسم', 'الاسم_بالكامل', 'اسم_العميل'],
+    phone_e164: [
+        'phone_e164', 'phone_e_164', 'phone', 'phone_number', 'mobile', 'mobile_number',
+        'whatsapp', 'whatsapp_number', 'tel', 'telephone', 'msisdn', 'number', 'cell',
+        'الهاتف', 'رقم_الهاتف', 'الموبايل', 'رقم_الموبايل', 'الجوال', 'رقم_الجوال',
+        'التليفون', 'رقم_التليفون', 'واتساب', 'رقم_الواتساب',
+    ],
+    email: ['email', 'email_address', 'e_mail', 'mail', 'البريد', 'البريد_الإلكتروني', 'البريد_الالكتروني', 'الايميل'],
+    country: ['country', 'country_code', 'الدولة', 'البلد'],
+    language: ['language', 'lang', 'locale', 'اللغة'],
+    tags: ['tags', 'tag', 'labels', 'label', 'contact_list', 'contact_lists', 'التاجات', 'الوسوم', 'قائمة_جهات_الاتصال'],
     opt_in_whatsapp: ['opt_in_whatsapp', 'whatsapp_opt_in', 'opt_in_wa', 'wa_opt_in'],
     opt_in_sms: ['opt_in_sms', 'sms_opt_in'],
     opt_in_email: ['opt_in_email', 'email_opt_in'],
 };
 
 const normalizeHeader = (h) => String(h ?? '')
-    .toLowerCase().trim()
-    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^\uFEFF/, '')
+    .replace(/\s*\([^)]*\)/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{N}]+/gu, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '');
 
 const autoDetectField = (header) => {
     const normal = normalizeHeader(header);
+    if (!normal) return 'skip';
     for (const [field, aliases] of Object.entries(FIELD_ALIASES)) {
         if (aliases.includes(normal)) return field;
+    }
+    if (/^(phone|mobile|tel|whatsapp)_/.test(normal)) {
+        return 'phone_e164';
     }
     return 'skip';
 };
 
 function detectDelimiter(text) {
-    const firstLine = text.slice(0, text.indexOf('\n') === -1 ? text.length : text.indexOf('\n'));
+    const sample = text
+        .split(/\r?\n/)
+        .filter((line) => line.trim() !== '')
+        .slice(0, 5)
+        .map((line) => line.replace(/"[^"]*"/g, ''))
+        .join('\n');
     let best = ',', bestCount = 0;
     for (const d of [',', ';', '\t', '|']) {
-        const count = firstLine.split(d).length - 1;
+        const count = sample.split(d).length - 1;
         if (count > bestCount) { best = d; bestCount = count; }
     }
     return best;

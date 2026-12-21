@@ -8,6 +8,7 @@ use App\Modules\Leads\Models\LeadTag;
 use App\Modules\Leads\Services\ActivityRecorder;
 use App\Modules\Leads\Services\LeadAssignmentService;
 use App\Modules\Leads\Services\PipelineManager;
+use App\Modules\Shared\Services\ContactService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -42,6 +43,7 @@ class LeadImportController extends Controller
         $firstLine = fgets($handle) ?: '';
         $delimiter = collect([',', ';', "\t"])->sortByDesc(fn ($d) => substr_count($firstLine, $d))->first();
         rewind($handle);
+        $delimiter = ContactService::detectCsvDelimiter($handle);
 
         $rawHeaders = null;
         $rows = [];

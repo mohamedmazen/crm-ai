@@ -299,10 +299,8 @@ class ContactController extends Controller
         $path = $request->file('file')->getRealPath();
         $handle = fopen($path, 'r');
 
-        // Detect delimiter from the first line (comma, semicolon, or tab).
-        $firstLine = fgets($handle) ?: '';
-        $delimiter = collect([',', ';', "\t"])->sortByDesc(fn ($d) => substr_count($firstLine, $d))->first();
-        rewind($handle);
+        // Detect delimiter across the first few lines (comma, semicolon, or tab).
+        $delimiter = ContactService::detectCsvDelimiter($handle);
 
         $headers = null;
         $data = [];
@@ -363,6 +361,13 @@ class ContactController extends Controller
         ]);
 
         $remaining = app(ContactCapacity::class)->remaining($workspaceId);
+        if ($remaining !== null && $remaining <= 0) {
+            return response()->json([
+                'message' => __('You have reached your contacts limit. Upgrade your plan to import more.'),
+                'upgrade_required' => true,
+            ], 402);
+        }
+
         $rows = $remaining === null ? $validated['rows'] : array_slice($validated['rows'], 0, $remaining);
 
         return response()->json($this->contactService->bulkImport(
@@ -380,7 +385,7 @@ class ContactController extends Controller
         $validated = $request->validate([
             'rows' => ['required', 'array', 'max:500'],
             'rows.*.name' => ['nullable', 'string', 'max:255'],
-            'rows.*.phone_e164' => ['nullable', 'string', 'max:20'],
+            'rows.*.phone_e164' => ['nullable', 'string', 'max:32'],
             'rows.*.tag_id' => [
                 'nullable',
                 'integer',
@@ -400,8 +405,20 @@ class ContactController extends Controller
 
         if ($rows === []) {
             throw ValidationException::withMessages([
-                'rows' => 'Add at least one row with a phone number in international format (e.g. +1…).',
+                'rows' => 'Add at least one row with a phone number (e.g. 01012345678 or +201012345678).',
             ]);
+        }
+
+        $remaining = app(ContactCapacity::class)->remaining($workspaceId);
+
+        if ($remaining !== null && $remaining <= 0) {
+            throw ValidationException::withMessages([
+                'rows' => __('You have reached your contacts limit. Upgrade your plan to import more.'),
+            ]);
+        }
+
+        if ($remaining !== null && count($rows) > $remaining) {
+            $rows = array_slice($rows, 0, $remaining);
         }
 
         $stats = $this->contactService->importGridRows($workspaceId, $rows);

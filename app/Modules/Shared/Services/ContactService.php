@@ -82,14 +82,19 @@ class ContactService
      * @var array<string, list<string>>
      */
     private const IMPORT_FIELD_ALIASES = [
-        'first_name' => ['first_name', 'firstname', 'first', 'fname', 'given_name'],
-        'last_name' => ['last_name', 'lastname', 'last', 'lname', 'surname', 'family_name'],
-        'name' => ['name', 'full_name', 'contact_name', 'contact'],
-        'phone_e164' => ['phone_e164', 'phone', 'phone_number', 'mobile', 'mobile_number', 'whatsapp', 'whatsapp_number', 'tel', 'telephone', 'msisdn', 'number'],
-        'email' => ['email', 'email_address', 'e_mail', 'mail'],
-        'country' => ['country', 'country_code'],
-        'language' => ['language', 'lang', 'locale'],
-        'tags' => ['tags', 'tag', 'labels', 'label'],
+        'first_name' => ['first_name', 'firstname', 'first', 'fname', 'given_name', 'الاسم_الأول', 'الاسم_الاول'],
+        'last_name' => ['last_name', 'lastname', 'last', 'lname', 'surname', 'family_name', 'الاسم_الأخير', 'الاسم_الاخير', 'اسم_العائلة'],
+        'name' => ['name', 'full_name', 'contact_name', 'contact', 'الاسم', 'الاسم_بالكامل', 'اسم_العميل'],
+        'phone_e164' => [
+            'phone_e164', 'phone_e_164', 'phone', 'phone_number', 'mobile', 'mobile_number',
+            'whatsapp', 'whatsapp_number', 'tel', 'telephone', 'msisdn', 'number', 'cell',
+            'الهاتف', 'رقم_الهاتف', 'الموبايل', 'رقم_الموبايل', 'الجوال', 'رقم_الجوال',
+            'التليفون', 'رقم_التليفون', 'واتساب', 'رقم_الواتساب',
+        ],
+        'email' => ['email', 'email_address', 'e_mail', 'mail', 'البريد', 'البريد_الإلكتروني', 'البريد_الالكتروني', 'الايميل'],
+        'country' => ['country', 'country_code', 'الدولة', 'البلد'],
+        'language' => ['language', 'lang', 'locale', 'اللغة'],
+        'tags' => ['tags', 'tag', 'labels', 'label', 'contact_list', 'contact_lists', 'التاجات', 'الوسوم', 'قائمة_جهات_الاتصال'],
         'opt_in_whatsapp' => ['opt_in_whatsapp', 'whatsapp_opt_in', 'opt_in_wa', 'wa_opt_in'],
         'opt_in_sms' => ['opt_in_sms', 'sms_opt_in'],
         'opt_in_email' => ['opt_in_email', 'email_opt_in'],
@@ -204,8 +209,8 @@ class ContactService
 
         $mapped = [];
         foreach ($row as $key => $value) {
-            $normalKey = trim((string) preg_replace('/_+/', '_', (string) preg_replace('/[^a-z0-9]+/', '_', strtolower(trim((string) $key)))), '_');
-            $field = $aliasMap[$normalKey] ?? null;
+            $normalKey = self::normalizeImportHeader((string) $key);
+            $field = $aliasMap[$normalKey] ?? $this->resolveHeaderByPrefix($normalKey);
             if ($field === null || is_array($value)) {
                 continue;
             }
@@ -261,17 +266,95 @@ class ContactService
     }
 
     /**
-     * Light phone cleanup towards E.164: strips formatting, converts a leading
-     * "00" to "+", and prefixes "+" on bare digit strings. Returns null when the
-     * result is not a plausible E.164 number.
+     * Detect the most likely CSV column delimiter (comma, semicolon, or tab)
+     * by inspecting up to the first 5 non-empty lines while ignoring delimiters
+     * inside quoted strings (e.g. "Phone (E.164, country code required)").
+     *
+     * @param  resource  $handle
      */
-    private function normalizeImportPhone(string $raw): ?string
+    public static function detectCsvDelimiter($handle): string
     {
-        $phone = preg_replace('/[\s().\-]+/', '', trim($raw)) ?? '';
+        $sample = [];
+        while (count($sample) < 5 && ($line = fgets($handle)) !== false) {
+            $trimmed = trim($line);
+            if ($trimmed !== '') {
+                $sample[] = preg_replace('/"[^"]*"/', '', $trimmed) ?? $trimmed;
+            }
+        }
+        rewind($handle);
+
+        $joined = implode("\n", $sample);
+        $best = ',';
+        $bestCount = 0;
+
+        foreach ([',', ';', "\t"] as $candidate) {
+            $count = substr_count($joined, $candidate);
+            if ($count > $bestCount) {
+                $best = $candidate;
+                $bestCount = $count;
+            }
+        }
+
+        return $best;
+    }
+
+    /**
+     * Normalise an import header while preserving Unicode letters (e.g. Arabic)
+     * and stripping parenthetical hints like "(E.164, country code required)".
+     */
+    public static function normalizeImportHeader(string $header): string
+    {
+        $header = preg_replace('/^\xEF\xBB\xBF/', '', $header) ?? $header;
+        $header = preg_replace('/\s*\([^)]*\)/u', '', $header) ?? $header;
+        $header = mb_strtolower(trim($header), 'UTF-8');
+        $header = preg_replace('/[^\p{L}\p{N}]+/u', '_', $header) ?? $header;
+
+        return trim($header, '_');
+    }
+
+    private function resolveHeaderByPrefix(string $normalKey): ?string
+    {
+        foreach (['phone_', 'mobile_', 'tel_', 'whatsapp_'] as $prefix) {
+            if (str_starts_with($normalKey, $prefix)) {
+                return 'phone_e164';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Normalise an imported phone number to E.164.
+     *
+     * Handles invisible Unicode directional marks, Arabic-Indic numerals,
+     * formatting characters, leading "00", Egyptian local mobile numbers
+     * (010/011/012/015 and Excel-stripped 10-digit 10/11/12/15), and bare
+     * international digit strings.
+     */
+    public function normalizeImportPhone(string $raw): ?string
+    {
+        $phone = preg_replace('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{FEFF}]/u', '', trim($raw)) ?? '';
+        $phone = strtr($phone, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+        ]);
+        $phone = preg_replace('/[\s().\-]+/', '', $phone) ?? '';
+
+        if ($phone === '') {
+            return null;
+        }
+
         if (str_starts_with($phone, '00')) {
             $phone = '+'.substr($phone, 2);
-        }
-        if ($phone !== '' && $phone[0] !== '+' && ctype_digit($phone)) {
+        } elseif (preg_match('/^0(1[0125]\d{8})$/', $phone, $m) === 1) {
+            // Egyptian local mobile number (e.g. 01012345678 -> +201012345678).
+            $phone = '+20'.$m[1];
+        } elseif (preg_match('/^(1[0125]\d{8})$/', $phone, $m) === 1) {
+            // Egyptian mobile number after Excel dropped the leading zero.
+            $phone = '+20'.$m[1];
+        } elseif ($phone[0] !== '+' && ctype_digit($phone)) {
             $phone = '+'.$phone;
         }
 
@@ -279,7 +362,7 @@ class ContactService
     }
 
     /**
-     * Import contacts from spreadsheet-style rows (E.164 phone required per row).
+     * Import contacts from spreadsheet-style rows (phone normalised to E.164 per row).
      *
      * @param  array<int, array{name?: string|null, phone_e164?: string|null, tag_id?: int|null, segment_id?: int|null}>  $rows
      * @return array{created: int, updated: int, skipped: int}
@@ -290,8 +373,9 @@ class ContactService
         $segmentIdsTouched = [];
 
         foreach ($rows as $row) {
-            $phone = isset($row['phone_e164']) ? trim((string) $row['phone_e164']) : '';
-            if ($phone === '' || ! str_starts_with($phone, '+')) {
+            $rawPhone = isset($row['phone_e164']) ? trim((string) $row['phone_e164']) : '';
+            $phone = $rawPhone !== '' ? $this->normalizeImportPhone($rawPhone) : null;
+            if ($phone === null) {
                 $stats['skipped']++;
 
                 continue;

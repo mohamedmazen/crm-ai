@@ -27,18 +27,25 @@ function cellDisplayValue(cell) {
     return String(v);
 }
 
+function normalizeExcelHeader(raw) {
+    return String(raw ?? '')
+        .replace(/^\uFEFF/, '')
+        .replace(/\s*\([^)]*\)/g, ' ')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function headerIndex(headers, patterns) {
-    const norm = headers.map((h) =>
-        String(h ?? '')
-            .toLowerCase()
-            .replace(/[^a-z0-9\s]/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim(),
-    );
+    const norm = headers.map(normalizeExcelHeader);
     for (let i = 0; i < norm.length; i++) {
         const h = norm[i];
+        if (!h) {
+            continue;
+        }
         for (const p of patterns) {
-            if (h === p || h.includes(p) || p.includes(h)) {
+            if (h === p || h.includes(p)) {
                 return i;
             }
         }
@@ -111,10 +118,16 @@ export async function parseWorkbookToMatrix(arrayBuffer, tags, segments) {
     }
 
     const headers = matrix[0].map((c) => String(c ?? ''));
-    const nameI = headerIndex(headers, ['name', 'fullname', 'full name']);
-    const phoneI = headerIndex(headers, ['phone', 'mobile', 'tel', 'e164', 'number']);
-    const tagI = headerIndex(headers, ['contact list', 'contact lists', 'list', 'tag', 'tags']);
-    const segI = headerIndex(headers, ['segment', 'segments']);
+    const nameI = headerIndex(headers, ['name', 'fullname', 'full name', 'الاسم', 'اسم']);
+    const phoneI = headerIndex(headers, [
+        'phone', 'mobile', 'whatsapp', 'tel', 'e164', 'e 164', 'number',
+        'الهاتف', 'هاتف', 'الموبايل', 'موبايل', 'الجوال', 'جوال', 'التليفون', 'تليفون', 'واتساب',
+    ]);
+    const tagI = headerIndex(headers, [
+        'contact list', 'contact lists', 'list', 'tag', 'tags',
+        'القائمة', 'قائمة', 'التاج', 'تاج', 'الوسم', 'وسم', 'الوسوم',
+    ]);
+    const segI = headerIndex(headers, ['segment', 'segments', 'الشريحة', 'شريحة', 'السيجمنت', 'سيجمنت']);
 
     if (phoneI < 0) {
         return null;

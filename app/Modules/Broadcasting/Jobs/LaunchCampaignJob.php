@@ -289,18 +289,18 @@ class LaunchCampaignJob implements ShouldQueue
             return [];
         }
 
+        $delimiter = ContactService::detectCsvDelimiter($handle);
+
         $header = null;
         try {
-            while (($line = fgetcsv($handle)) !== false) {
+            while (($line = fgetcsv($handle, null, $delimiter)) !== false) {
                 if ($header === null) {
-                    $header = array_map(fn ($h) => trim(strtolower((string) $h)), $line);
+                    $header = array_map(fn ($h) => ContactService::normalizeImportHeader((string) $h), $line);
 
                     continue;
                 }
-                $rows[] = array_combine(
-                    $header,
-                    array_pad($line, count($header), null),
-                );
+                $line = array_pad(array_slice($line, 0, count($header)), count($header), null);
+                $rows[] = array_combine($header, $line);
             }
         } finally {
             fclose($handle);
@@ -314,13 +314,32 @@ class LaunchCampaignJob implements ShouldQueue
         $contactIds = [];
         foreach ($rows as $row) {
             try {
+                $rawPhone = $row['phone_e164'] ?? $row['phone_e_164'] ?? $row['phone'] ?? $row['phone_number'] ?? $row['mobile'] ?? $row['mobile_number'] ?? $row['telephone'] ?? $row['tel'] ?? $row['whatsapp'] ?? $row['الهاتف'] ?? $row['رقم_الهاتف'] ?? $row['الموبايل'] ?? $row['الجوال'] ?? $row['التليفون'] ?? $row['رقم_التليفون'] ?? null;
+                $phone = $rawPhone !== null && trim((string) $rawPhone) !== ''
+                    ? $service->normalizeImportPhone((string) $rawPhone)
+                    : null;
+
+                $firstName = $row['first_name'] ?? $row['الاسم_الأول'] ?? null;
+                $lastName = $row['last_name'] ?? $row['الاسم_الأخير'] ?? null;
+                $fullName = $row['name'] ?? $row['full_name'] ?? $row['الاسم'] ?? null;
+                if (! $firstName && $fullName) {
+                    $parts = preg_split('/\s+/u', trim((string) $fullName), 2) ?: [];
+                    $firstName = $parts[0] ?? null;
+                    $lastName ??= $parts[1] ?? null;
+                }
+
+                $email = $row['email'] ?? $row['email_address'] ?? $row['البريد'] ?? $row['البريد_الإلكتروني'] ?? null;
+                if (! $phone && ! $email) {
+                    continue;
+                }
+
                 $contact = $service->upsert($campaign->workspace_id, [
-                    'phone_e164' => $row['phone_e164'] ?? $row['phone'] ?? null,
-                    'email' => $row['email'] ?? null,
-                    'first_name' => $row['first_name'] ?? null,
-                    'last_name' => $row['last_name'] ?? null,
-                    'country' => $row['country'] ?? null,
-                    'language' => $row['language'] ?? null,
+                    'phone_e164' => $phone,
+                    'email' => $email,
+                    'first_name' => $firstName,
+                    'last_name' => $lastName,
+                    'country' => $row['country'] ?? $row['الدولة'] ?? null,
+                    'language' => $row['language'] ?? $row['اللغة'] ?? null,
                     'opt_in_whatsapp' => $this->coerceBool($row['opt_in_whatsapp'] ?? $row['opt_in_wa'] ?? true),
                     'opt_in_sms' => $this->coerceBool($row['opt_in_sms'] ?? true),
                     'opt_in_email' => $this->coerceBool($row['opt_in_email'] ?? true),
